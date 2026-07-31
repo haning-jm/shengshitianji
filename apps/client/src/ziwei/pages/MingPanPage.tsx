@@ -156,8 +156,8 @@ export function MingPanPage() {
     <div className="h-full flex flex-col gap-2">
       <MingPanHeader locked={locked} onLockToggle={() => setLocked((v) => !v)} onShare={() => setShowShare(true)} />
 
-      <div className="flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-hidden">
-        <div className="w-full lg:w-1/2 min-w-0 overflow-y-auto space-y-2 pr-1">
+      <div className="flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-y-auto lg:overflow-hidden">
+        <div className="w-full lg:w-1/2 min-w-0 lg:overflow-y-auto space-y-2 lg:pr-1 shrink-0">
           <TimeNav
             chart={displayChart}
             view={timeView}
@@ -199,7 +199,7 @@ export function MingPanPage() {
             </span>
           </div>
         </div>
-        <div className="w-full lg:w-1/2 min-w-0">
+        <div className="w-full lg:w-1/2 min-w-0 shrink-0">
           <MingPanTabs
             chart={displayChart}
             selectedPalace={selectedPalace}

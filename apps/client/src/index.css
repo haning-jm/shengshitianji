@@ -520,9 +520,6 @@ button {
   .text-\[0\.5625rem\] { font-size: 0.6875rem !important; }
   .text-\[0\.625rem\] { font-size: 0.75rem !important; }
 
-  /* 表单与输入控件触控目标 */
-  input, select, textarea { min-height: 44px; font-size: 16px !important; }
-
   /* 错误提示横幅不遮挡顶部 Tab 栏（下移 + 不拦截点击） */
   .app-error-banner { top: 2.5rem !important; pointer-events: none !important; }
 }
