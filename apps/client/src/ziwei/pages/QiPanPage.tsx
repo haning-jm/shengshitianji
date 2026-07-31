@@ -3,21 +3,28 @@ import { BirthForm } from '@/shared/components/BirthForm';
 import { useChartStore } from '@/ziwei/store/chartStore';
 import { ClockIcon, TrashIcon } from '@/ziwei/components/icons';
 import { toast } from '@/shared/components/toast';
+import { MingPanPage } from '@/ziwei/pages/MingPanPage';
+import { isMobileViewport } from '@/shared/utils/viewport';
 
 export function QiPanPage() {
   const navigate = useNavigate();
   const { history, generate, loadChart, removeHistory, clearHistory } = useChartStore();
+  const chart = useChartStore((s) => s.chart);
 
   const handleSubmit = async (birthInfo: Parameters<typeof generate>[0]) => {
     await generate(birthInfo);
-    navigate('/ming-pan');
+    if (!isMobileViewport()) {
+      navigate('/ming-pan');
+    }
   };
 
   const handleLoadHistory = (id: string) => {
     const item = history.find((h) => h.id === id);
     if (item) {
       loadChart(item);
-      navigate('/ming-pan');
+      if (!isMobileViewport()) {
+        navigate('/ming-pan');
+      }
       toast('已加载历史命盘', 'success');
     }
   };
@@ -41,6 +48,13 @@ export function QiPanPage() {
           </div>
         </div>
       </section>
+
+      {/* 手机端：起盘后在同一页内直接显示命盘（单页流程） */}
+      {chart && isMobileViewport() && (
+        <section className="min-h-full space-y-6">
+          <MingPanPage />
+        </section>
+      )}
 
       {history.length > 0 && (
         <section className="rounded-xl border border-zw-border bg-zw-bg-secondary p-5">
