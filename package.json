@@ -6,6 +6,25 @@
   "workspaces": [
     "apps/*"
   ],
+  "overrides": {
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "framer-motion": {
+      "react": "19.2.7",
+      "react-dom": "19.2.7"
+    },
+    "react-router-dom": {
+      "react": "19.2.7",
+      "react-dom": "19.2.7"
+    },
+    "react-router": {
+      "react": "19.2.7",
+      "react-dom": "19.2.7"
+    },
+    "zustand": {
+      "react": "19.2.7"
+    }
+  },
   "scripts": {
     "dev:client": "npm run dev --workspace apps/client",
     "dev:pc": "npm run dev --workspace apps/pc",
@@ -13,5 +32,8 @@
     "build:pc": "npm run build --workspace apps/pc",
     "build:android": "npm run build:android --workspace apps/client",
     "release:all": "node scripts/release-all.cjs"
+  },
+  "devDependencies": {
+    "@rolldown/pluginutils": "^1.0.0"
   }
 }

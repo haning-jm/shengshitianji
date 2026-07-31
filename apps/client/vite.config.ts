@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import obfuscator from 'rollup-plugin-obfuscator'
 import path from 'path'
 import pkg from './package.json' with { type: 'json' }
 
@@ -25,18 +24,24 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    obfuscator({
-      options: {
-        compact: true,
-        controlFlowFlattening: true,
-        controlFlowFlatteningThreshold: 0.75,
-        deadCodeInjection: true,
-        deadCodeInjectionThreshold: 0.4,
-        stringArray: true,
-        stringArrayEncoding: ['base64'],
-        stringArrayThreshold: 0.5,
-      },
-    }),
+    // 注意：rollup-plugin-obfuscator（javascript-obfuscator）与 vite 8 / rolldown 不兼容。
+    //   - transform 模式：混淆源码模块破坏 ESM 静态分析，react-dom 被误判为 CJS external，
+    //     浏览器端 require 失败 → 黑屏（react-dom-client / scheduler require 崩溃）。
+    //   - renderChunk 模式（global: true）：混淆整包破坏 React hooks 调度器初始化 → useRef null 崩溃。
+    // 如需启用混淆，需将 vite 降级到 5.x（rollup 内核，与 obfuscator 兼容）。
+    // 开源仓库代码本身公开，此处禁用混淆以保证三端可用。
+    // obfuscator({
+    //   options: {
+    //     compact: true,
+    //     controlFlowFlattening: true,
+    //     controlFlowFlatteningThreshold: 0.75,
+    //     deadCodeInjection: true,
+    //     deadCodeInjectionThreshold: 0.4,
+    //     stringArray: true,
+    //     stringArrayEncoding: ['base64'],
+    //     stringArrayThreshold: 0.5,
+    //   },
+    // }),
   ],
   resolve: {
     alias: {

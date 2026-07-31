@@ -88,15 +88,36 @@ function main() {
     log('3/7', '跳过版本号递增');
     newVer = JSON.parse(fs.readFileSync(TAURI_CONF, 'utf-8')).version;
   } else {
-    log('3/7', '递增版本号...');
+    log('3/7', '统一递增版本号（三端同版本）...');
+    // 以 client 版本为基准统一递增，同步所有端的版本文件，保证任何入口打包后版本一致
+    const CLIENT_PKG = path.join(ROOT, '..', 'client', 'package.json');
+    const REPO_PKG = path.join(ROOT, '..', 'package.json');
+    const CLIENT_GRADLE = path.join(ROOT, '..', 'client', 'android', 'app', 'build.gradle');
+
+    const clientPkg = JSON.parse(fs.readFileSync(CLIENT_PKG, 'utf-8'));
     const tauriOld = JSON.parse(fs.readFileSync(TAURI_CONF, 'utf-8'));
     const pkgOld = JSON.parse(fs.readFileSync(PKG_JSON, 'utf-8'));
-    newVer = bump(tauriOld.version);
+    const repoPkg = JSON.parse(fs.readFileSync(REPO_PKG, 'utf-8'));
+    newVer = bump(clientPkg.version);
+
     tauriOld.version = newVer;
     pkgOld.version = newVer;
+    clientPkg.version = newVer;
+    repoPkg.version = newVer;
     fs.writeFileSync(TAURI_CONF, JSON.stringify(tauriOld, null, 2) + '\n');
     fs.writeFileSync(PKG_JSON, JSON.stringify(pkgOld, null, 2) + '\n');
-    console.log(`  ${tauriOld.version} → ${newVer}`);
+    fs.writeFileSync(CLIENT_PKG, JSON.stringify(clientPkg, null, 2) + '\n');
+    fs.writeFileSync(REPO_PKG, JSON.stringify(repoPkg, null, 2) + '\n');
+
+    // android build.gradle（versionCode / versionName）
+    const [maj, min, pat] = newVer.split('.').map(Number);
+    const versionCode = maj * 10000 + min * 100 + pat;
+    let gradle = fs.readFileSync(CLIENT_GRADLE, 'utf8');
+    gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+    gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${newVer}"`);
+    fs.writeFileSync(CLIENT_GRADLE, gradle);
+
+    console.log(`  ${oldVersion} → ${newVer} (versionCode: ${versionCode})`);
   }
 
   // 4. 创建输出目录

@@ -99,7 +99,7 @@ const env = {
 if (config.skipBump) {
   console.log('\n=== 2/7 跳过版本号递增 ===');
 } else {
-  console.log('\n=== 2/7 递增版本号 ===');
+  console.log('\n=== 2/7 统一递增版本号（三端同版本）===');
 
   const pkg = JSON.parse(fs.readFileSync(PKG_PATH, 'utf8'));
   const [major, minor, patch] = pkg.version.split('.').map(Number);
@@ -118,9 +118,25 @@ if (config.skipBump) {
   const newVersion = `${newMajor}.${newMinor}.${newPatch}`;
   const versionCode = newMajor * 10000 + newMinor * 100 + newPatch;
 
-  // 更新 package.json
+  // 同步三端版本号（client / 仓库根 / pc），保证任何入口打包后版本一致
+  const REPO_PKG_PATH = path.join(ROOT, '..', 'package.json');
+  const PC_PKG_PATH = path.join(ROOT, '..', 'pc', 'package.json');
+  const TAURI_CONF_PATH = path.join(ROOT, '..', 'pc', 'src-tauri', 'tauri.conf.json');
+
   pkg.version = newVersion;
   fs.writeFileSync(PKG_PATH, JSON.stringify(pkg, null, 2) + '\n');
+
+  const repoPkg = JSON.parse(fs.readFileSync(REPO_PKG_PATH, 'utf8'));
+  repoPkg.version = newVersion;
+  fs.writeFileSync(REPO_PKG_PATH, JSON.stringify(repoPkg, null, 2) + '\n');
+
+  const pcPkg = JSON.parse(fs.readFileSync(PC_PKG_PATH, 'utf8'));
+  pcPkg.version = newVersion;
+  fs.writeFileSync(PC_PKG_PATH, JSON.stringify(pcPkg, null, 2) + '\n');
+
+  const tauriConf = JSON.parse(fs.readFileSync(TAURI_CONF_PATH, 'utf8'));
+  tauriConf.version = newVersion;
+  fs.writeFileSync(TAURI_CONF_PATH, JSON.stringify(tauriConf, null, 2) + '\n');
 
   // 更新 build.gradle
   let gradle = fs.readFileSync(BUILD_GRADLE_PATH, 'utf8');
@@ -128,7 +144,7 @@ if (config.skipBump) {
   gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${newVersion}"`);
   fs.writeFileSync(BUILD_GRADLE_PATH, gradle);
 
-  console.log(`  ${pkg.version} → ${newVersion}  (versionCode: ${versionCode})`);
+  console.log(`  ${oldVersion} → ${newVersion}  (versionCode: ${versionCode})`);
 }
 
 // 读取当前版本号（可能已更新）

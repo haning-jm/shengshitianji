@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
+// PC 端 vite root 指向 ../client（三端共享源码），tailwind 从 cwd 解析 content，
+// 因此这里扫描的是共享源码目录，而不是本目录（apps/pc/src 已废弃）
 export default {
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  content: ['../client/index.html', '../client/src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
