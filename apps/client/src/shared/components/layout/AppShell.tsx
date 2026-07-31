@@ -1,6 +1,14 @@
 import { useState, useEffect, useCallback, useRef, Suspense, lazy, type ComponentType } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { Sidebar } from './Sidebar';
+
+// 原生端高密度设备（手机，dpr >= 2）强制使用移动布局，
+// 避免部分设备 WebView 视口异常（innerWidth 被报告为桌面宽度）时误显示 PC 布局
+const IS_NATIVE_PHONE =
+  typeof Capacitor !== 'undefined' &&
+  Capacitor.isNativePlatform() &&
+  (window.devicePixelRatio || 1) >= 2;
 
 // 首页必须立即加载
 import { QiPanPage } from '@/ziwei/pages/QiPanPage';
@@ -101,7 +109,7 @@ const isValidTheme = (v: string): v is ThemeType => THEME_ORDER.includes(v as Th
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 769);
+  const [isMobile, setIsMobile] = useState(IS_NATIVE_PHONE || window.innerWidth < 769);
   const [theme, setTheme] = useState<ThemeType>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -123,7 +131,7 @@ export function AppShell() {
 
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 769;
+      const mobile = IS_NATIVE_PHONE || window.innerWidth < 769;
       setIsMobile(mobile);
       if (!mobile) {
         setMobileOpen(false);

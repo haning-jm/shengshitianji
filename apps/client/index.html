@@ -209,6 +209,24 @@
     </style>
 
     <script>
+      // 原生端视口兜底：高密度设备（手机）若 WebView 以宽视口（如 980px）渲染，
+      // 说明视口未按设备宽度生效，强制修正视口并重载，避免手机显示 PC 布局
+      (function () {
+        try {
+          if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+            var dpr = window.devicePixelRatio || 1;
+            if (dpr >= 2 && window.innerWidth >= 769) {
+              var vp = document.querySelector('meta[name="viewport"]');
+              if (vp) {
+                vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+                window.location.reload();
+              }
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
       (function() {
         var h = window.innerHeight, fs;
         if (h < 500) fs = 14;
