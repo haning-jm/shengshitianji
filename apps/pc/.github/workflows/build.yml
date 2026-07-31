@@ -1,0 +1,84 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Verify npm and lockfile
+        run: |
+          node --version
+          npm --version
+          npm pkg get version
+
+      - name: Install dependencies
+        run: npm install --no-audit
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        env:
+          VITE_API_BASE_URL: https://api.ziwei.cc.cd
+        run: npm run tauri:build -- --target x86_64-pc-windows-msvc
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: installer
+
+      - name: Rename and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          # Rename installer to standard format
+          cp installer/*.exe "ziwei-desktop-v${VERSION}-windows-x86_64.exe" 2>/dev/null || true
+          ls -la
+
+          # Create draft release
+          gh release create "$TAG" \
+            "ziwei-desktop-v${VERSION}-windows-x86_64.exe" \
+            --draft \
+            --title "紫微命盘桌面版 ${TAG}" \
+            --notes "Windows 安装包"

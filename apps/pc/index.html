@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="盛世天机 - 紫微斗数·八字命理·六爻占卜" />
+    <title>盛世天机</title>
+
+    <style>
+      body { margin:0; background:#020510; overflow:hidden }
+      body.app-ready { overflow:auto }
+      #root { opacity:0; transition:opacity .6s; position:relative; z-index:1 }
+      body.app-ready #root { opacity:1 }
+
+      #intro-overlay {
+        position:fixed; inset:0; z-index:9999;
+        background:#020510;
+        display:flex; align-items:center; justify-content:center;
+        overflow:hidden;
+        transition:opacity .8s ease;
+      }
+      #intro-overlay.fadeout { opacity:0; pointer-events:none }
+
+      /* 星云层 */
+      #nebula-layer {
+        position:absolute; inset:-20%;
+        background:
+          radial-gradient(ellipse 50% 40% at 25% 30%, rgba(45,30,100,.3) 0%, transparent 70%),
+          radial-gradient(ellipse 35% 50% at 75% 60%, rgba(20,50,120,.25) 0%, transparent 60%),
+          radial-gradient(ellipse 60% 30% at 50% 50%, rgba(80,40,20,.2) 0%, transparent 70%),
+          radial-gradient(ellipse 40% 25% at 50% 45%, rgba(212,168,67,.06) 0%, transparent 60%),
+          radial-gradient(circle 20% at 50% 45%, rgba(200,150,50,.04) 0%, transparent 100%);
+        animation:nebula-drift 20s ease-in-out infinite alternate;
+      }
+      @keyframes nebula-drift {
+        0% { transform:translate(0,0) scale(1) }
+        50% { transform:translate(2%,-1%) scale(1.05) }
+        100% { transform:translate(-1%,1%) scale(1) }
+      }
+
+      /* 星星三层 */
+      .stars-layer { position:absolute; width:100%; height:100%; }
+      .stars-layer::before, .stars-layer::after {
+        content:''; position:absolute; border-radius:50%;
+        animation:star-twinkle var(--spd,3s) ease-in-out infinite alternate;
+        opacity:.3;
+      }
+      #stars-small::before {
+        width:1px; height:1px;
+        box-shadow:10vw 15vh 0 #fff,25vw 8vh 0 #B0C4DE,40vw 22vh 0 #fff,55vw 5vh 0 #ADD8E6,70vw 18vh 0 #FFE4B5,85vw 10vh 0 #fff,15vw 35vh 0 #B0C4DE,30vw 40vh 0 #fff,50vw 32vh 0 #ADD8E6,65vw 45vh 0 #fff,80vw 38vh 0 #FFE4B5,95vw 25vh 0 #fff,8vw 55vh 0 #fff,22vw 60vh 0 #B0C4DE,38vw 52vh 0 #FFE4B5,52vw 65vh 0 #fff,68vw 58vh 0 #ADD8E6,82vw 70vh 0 #fff,92vw 62vh 0 #B0C4DE,12vw 75vh 0 #fff,28vw 80vh 0 #FFE4B5,44vw 72vh 0 #fff,60vw 85vh 0 #ADD8E6,75vw 78vh 0 #fff,88vw 90vh 0 #B0C4DE,5vw 88vh 0 #fff,35vw 95vh 0 #FFE4B5,55vw 92vh 0 #fff,48vw 50vh 0 #FFD700,72vw 15vh 0 #FFD700,20vw 68vh 0 #FFD700;
+        animation-duration:2s;
+      }
+      #stars-small::after {
+        width:1px; height:1px;
+        box-shadow:18vw 12vh 0 #fff,33vw 28vh 0 #ADD8E6,48vw 8vh 0 #FFE4B5,62vw 30vh 0 #fff,78vw 20vh 0 #B0C4DE,90vw 15vh 0 #fff,8vw 45vh 0 #FFE4B5,22vw 50vh 0 #fff,38vw 42vh 0 #B0C4DE,54vw 55vh 0 #fff,70vw 48vh 0 #ADD8E6,85vw 58vh 0 #fff,15vw 70vh 0 #FFE4B5,32vw 78vh 0 #fff,50vw 68vh 0 #B0C4DE,65vw 82vh 0 #fff,80vw 74vh 0 #ADD8E6,95vw 85vh 0 #fff,25vw 90vh 0 #FFE4B5,42vw 88vh 0 #fff;
+        animation-duration:3s; animation-delay:.5s;
+      }
+      #stars-mid::before {
+        width:2px; height:2px;
+        box-shadow:12vw 20vh 0 #fff,28vw 12vh 0 #FFD700,44vw 28vh 0 #ADD8E6,60vw 15vh 0 #fff,76vw 22vh 0 #FFE4B5,90vw 18vh 0 #B0C4DE,18vw 42vh 0 #fff,35vw 35vh 0 #FFD700,52vw 48vh 0 #B0C4DE,68vw 35vh 0 #fff,84vw 42vh 0 #ADD8E6,10vw 65vh 0 #FFE4B5,26vw 58vh 0 #fff,42vw 72vh 0 #B0C4DE,58vw 62vh 0 #FFD700,74vw 75vh 0 #fff,88vw 68vh 0 #ADD8E6,22vw 85vh 0 #fff,40vw 92vh 0 #FFE4B5,55vw 80vh 0 #fff;
+        animation-duration:3.5s;
+      }
+      #stars-mid::after {
+        width:2px; height:2px;
+        box-shadow:5vw 10vh 0 #FFD700,20vw 32vh 0 #fff,38vw 18vh 0 #ADD8E6,55vw 25vh 0 #FFE4B5,72vw 10vh 0 #fff,88vw 32vh 0 #B0C4DE,8vw 52vh 0 #fff,25vw 45vh 0 #FFD700,42vw 55vh 0 #ADD8E6,60vw 48vh 0 #fff,78vw 52vh 0 #FFE4B5,92vw 55vh 0 #fff,15vw 78vh 0 #B0C4DE,30vw 72vh 0 #FFD700,48vw 82vh 0 #fff,65vw 75vh 0 #ADD8E6;
+        animation-duration:4s; animation-delay:1s;
+      }
+      @keyframes star-twinkle {
+        0% { opacity:.15; transform:scale(.7) }
+        50% { opacity:.6 }
+        100% { opacity:.3; transform:scale(1.1) }
+      }
+
+      /* 中心光晕 */
+      #center-glow {
+        position:absolute; z-index:3;
+        width:0; height:0; border-radius:50%;
+        background:radial-gradient(circle, rgba(255,220,100,.3) 0%, rgba(255,180,50,.15) 40%, transparent 70%);
+        transition:width 3s ease-out .6s, height 3s ease-out .6s;
+      }
+      #intro-overlay.animate #center-glow { width:120vw; height:120vw; }
+
+      /* 文字层 */
+      #intro-text {
+        position:relative; z-index:5; text-align:center;
+        opacity:0; transform:scale(.85);
+        transition:opacity 1.5s ease, transform 1.5s ease;
+      }
+      #intro-overlay.animate #intro-text {
+        opacity:1; transform:scale(1);
+        transition-delay:1.2s;
+      }
+      #intro-text .title {
+        font-family:'SimSun','KaiTi','STKaiti','serif';
+        font-size:clamp(32px,7vw,72px); font-weight:900;
+        color:#E8D5A0;
+        text-shadow:0 0 40px rgba(212,168,67,.5),0 0 80px rgba(200,150,50,.3),0 2px 4px rgba(0,0,0,.8);
+        letter-spacing:.15em;
+      }
+      #intro-text .brand {
+        display:block;
+        font-size:clamp(48px,10vw,100px);
+        color:#F0D060;
+        text-shadow:0 0 60px rgba(240,208,96,.6),0 0 120px rgba(200,150,50,.35);
+        margin:1vh 0;
+      }
+      #intro-text .subtitle {
+        display:block; margin-top:2vh;
+        font-size:clamp(14px,2.2vw,22px);
+        color:rgba(212,168,67,.55);
+        letter-spacing:.3em;
+      }
+
+      /* 粒子 */
+      .particle {
+        position:absolute; border-radius:50%; pointer-events:none;
+        background:radial-gradient(circle, #FFE4B5, #D4A843);
+        animation:particle-rise var(--dur) ease-out var(--del) forwards;
+        opacity:0;
+      }
+      @keyframes particle-rise {
+        0% { opacity:0; transform:translate(0,0) scale(0) }
+        15% { opacity:1 }
+        100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.2) }
+      }
+
+      /* 流星 */
+      .shooting-star {
+        position:absolute; width:2px; height:2px;
+        background:#fff; border-radius:50%;
+        animation:shoot var(--dur,2s) linear var(--del,0s) forwards;
+        opacity:0;
+      }
+      .shooting-star::after {
+        content:''; position:absolute; top:50%; right:0;
+        width:60px; height:1px;
+        background:linear-gradient(90deg, transparent, #fff);
+        transform:translateY(-50%);
+      }
+      @keyframes shoot {
+        0% { opacity:0; transform:translate(0,0) }
+        5% { opacity:1 }
+        40% { opacity:1; transform:translate(300px,200px) }
+        50% { opacity:0; transform:translate(500px,350px) }
+        100% { opacity:0; transform:translate(500px,350px) }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 星空开场动画 -->
+    <div id="intro-overlay">
+      <div id="nebula-layer"></div>
+      <div class="stars-layer" id="stars-small"></div>
+      <div class="stars-layer" id="stars-mid"></div>
+      <div id="center-glow"></div>
+      <div id="intro-text">
+        <span class="title">传承千年命理智慧</span>
+        <span class="brand">盛世天机</span>
+        <span class="subtitle">紫微斗数 · 八字命理 · 六爻占卜</span>
+      </div>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+      (function(){
+        var overlay = document.getElementById('intro-overlay');
+        if (!overlay) return;
+        if (sessionStorage.getItem('intro-shown')) {
+          overlay.style.display = 'none';
+          document.body.classList.add('app-ready');
+          return;
+        }
+        sessionStorage.setItem('intro-shown', '1');
+
+        // 动态生成小星星
+        var starsSmall = document.getElementById('stars-small');
+        if (starsSmall) {
+          var frag = document.createDocumentFragment();
+          for (var i = 0; i < 60; i++) {
+            var dot = document.createElement('div');
+            dot.style.cssText =
+              'position:absolute;border-radius:50%;'+
+              'left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;'+
+              'width:'+(1+Math.random()*1.5)+'px;height:'+(1+Math.random()*1.5)+'px;'+
+              'background:#fff;opacity:'+(.1+Math.random()*.5)+';'+
+              'animation:star-twinkle '+(1.5+Math.random()*3)+'s ease-in-out infinite alternate;'+
+              'animation-delay:'+(Math.random()*2)+'s';
+            frag.appendChild(dot);
+          }
+          starsSmall.appendChild(frag);
+        }
+
+        // 金色上升粒子
+        function spawnParticles(n) {
+          var f = document.createDocumentFragment();
+          for (var i = 0; i < n; i++) {
+            var p = document.createElement('div');
+            p.className = 'particle';
+            p.style.cssText =
+              'left:'+(40+Math.random()*20)+'%;top:'+(35+Math.random()*35)+'%;'+
+              '--dx:'+((Math.random()-.5)*400)+'px;--dy:'+(-80-Math.random()*400)+'px;'+
+              '--dur:'+(2+Math.random()*3)+'s;--del:'+(Math.random()*2)+'s;'+
+              'width:'+(2+Math.random()*4)+'px;height:'+(2+Math.random()*4)+'px';
+            f.appendChild(p);
+          }
+          overlay.appendChild(f);
+        }
+
+        // 流星
+        function spawnShootingStars(n) {
+          var f = document.createDocumentFragment();
+          for (var i = 0; i < n; i++) {
+            var s = document.createElement('div');
+            s.className = 'shooting-star';
+            s.style.cssText =
+              'left:'+(10+Math.random()*40)+'%;top:'+(5+Math.random()*30)+'%;'+
+              '--dur:'+(1.5+Math.random()*2.5)+'s;--del:'+(1+Math.random()*5)+'s';
+            f.appendChild(s);
+          }
+          overlay.appendChild(f);
+        }
+
+        setTimeout(function(){
+          overlay.classList.add('animate');
+          spawnParticles(50);
+          spawnShootingStars(4);
+        }, 400);
+
+        setTimeout(function(){
+          overlay.classList.add('fadeout');
+        }, 6500);
+
+        setTimeout(function(){
+          overlay.style.display = 'none';
+          document.body.classList.add('app-ready');
+        }, 8000);
+      })();
+    </script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

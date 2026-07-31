@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /assets/
+
+Sitemap: https://shengshitianji.top/sitemap.xml
+
+Host: shengshitianji.top

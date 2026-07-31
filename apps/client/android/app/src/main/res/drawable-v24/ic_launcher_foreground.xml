@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 外层轨道环 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,54 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"
+        android:strokeColor="#C9A84C"
+        android:strokeWidth="0.8"
+        android:strokeAlpha="0.4" />
+
+    <!-- 内层轨道环 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,54 m-28,0 a28,28 0 1,1 56,0 a28,28 0 1,1 -56,0"
+        android:strokeColor="#C9A84C"
+        android:strokeWidth="0.5"
+        android:strokeAlpha="0.25" />
+
+    <!-- 四颗辅星 -->
+    <!-- 右上 -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M73,24 l2.5,-6 l2.5,6 l6,2.5 l-6,2.5 l-2.5,6 l-2.5,-6 l-6,-2.5 l6,-2.5 z" />
+    <!-- 左上 -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M24,24 l2.5,-6 l2.5,6 l6,2.5 l-6,2.5 l-2.5,6 l-2.5,-6 l-6,-2.5 l6,-2.5 z" />
+    <!-- 右下 -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M73,73 l2.5,-6 l2.5,6 l6,2.5 l-6,2.5 l-2.5,6 l-2.5,-6 l-6,-2.5 l6,-2.5 z" />
+    <!-- 左下 -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M24,73 l2.5,-6 l2.5,6 l6,2.5 l-6,2.5 l-2.5,6 l-2.5,-6 l-6,-2.5 l6,-2.5 z" />
+
+    <!-- 连线 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,34 L74,74"
+        android:strokeColor="#C9A84C"
+        android:strokeWidth="0.6"
+        android:strokeAlpha="0.3" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M74,34 L34,74"
+        android:strokeColor="#C9A84C"
+        android:strokeWidth="0.6"
+        android:strokeAlpha="0.3" />
+
+    <!-- 中央紫微星（大八芒星） -->
+    <path
+        android:fillColor="#F0D060"
+        android:pathData="M54,28 l3,-10 l3,10 l10,3 l-10,3 l-3,10 l-3,-10 l-10,-3 l10,-3 z" />
+    <path
+        android:fillColor="#F0D060"
+        android:fillAlpha="0.7"
+        android:pathData="M54,38 l2,-6 l2,6 l6,2 l-6,2 l-2,6 l-2,-6 l-6,-2 l6,-2 z" />
+
+    <!-- 中心亮点 -->
+    <path
+        android:fillColor="#FFF8DC"
+        android:pathData="M54,54 m-3,0 a3,3 0 1,1 6,0 a3,3 0 1,1 -6,0" />
+
+</vector>

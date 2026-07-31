@@ -1,0 +1,354 @@
+import { useState, useMemo, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import type { ZiweiChart, Palace, Star } from '@/core/ziwei/types';
+import { BRANCHES, STEMS } from '@/core/ziwei/constants';
+import { formatTraditionalLunarDate } from '@/core/ziwei/share';
+import PalaceCell from './PalaceCell';
+import type { TimeView } from './TimeNav';
+import { buildSiHuaOverlay } from './TimeNav';
+import { Lunar } from 'lunar-javascript';
+
+interface ChartBoardProps {
+  chart: ZiweiChart;
+  timeView: TimeView;
+  daXianIndex?: number;
+  liunianYear: number;
+  liuyueMonth?: number;
+  liuriDay?: number;
+  liushiBranch?: number;
+  onStarSelect?: (star: Star, palace: Palace) => void;
+  onPalaceSelect?: (palace: Palace | null) => void;
+  onSiHuaClick?: (starName: string, siHua: string, view: TimeView) => void;
+  highlightedPalace?: Palace | null;
+}
+
+const BRANCH_GRID_POS: Record<number, [number, number]> = {
+  5: [1, 1], 6: [1, 2], 7: [1, 3], 8: [1, 4],
+  4: [2, 1], 9: [2, 4],
+  3: [3, 1], 10: [3, 4],
+  2: [4, 1], 1: [4, 2], 0: [4, 3], 11: [4, 4],
+};
+
+const BRANCH_SVG_POS: Record<number, [number, number]> = {
+  5: [12.5, 12.5], 6: [37.5, 12.5], 7: [62.5, 12.5], 8: [87.5, 12.5],
+  4: [12.5, 37.5], 9: [87.5, 37.5],
+  3: [12.5, 62.5], 10: [87.5, 62.5],
+  2: [12.5, 87.5], 1: [37.5, 87.5], 0: [62.5, 87.5], 11: [87.5, 87.5],
+};
+
+const CLOCKWISE_INDEX: Record<number, number> = {
+  5: 0, 6: 1, 7: 2, 8: 3,
+  9: 4, 10: 5,
+  11: 6, 0: 7, 1: 8, 2: 9,
+  3: 10, 4: 11,
+};
+
+function sortClockwise(branches: number[]): number[] {
+  return [...branches].sort((a, b) => CLOCKWISE_INDEX[a] - CLOCKWISE_INDEX[b]);
+}
+
+function getSanFangSiZheng(branch: number): [number, number, number, number] {
+  return [
+    branch,
+    (branch + 6) % 12,
+    (branch + 4) % 12,
+    (branch + 8) % 12,
+  ];
+}
+
+const ANIMATION_ORDER = [5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4];
+
+export default function ChartBoard({
+  chart, timeView, daXianIndex, liunianYear, liuyueMonth, liuriDay, liushiBranch,
+  onStarSelect, onPalaceSelect, onSiHuaClick, highlightedPalace,
+}: ChartBoardProps) {
+  const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
+
+  const palaceMap = useMemo(() => {
+    const map: Record<number, Palace> = {};
+    chart.palaces.forEach(p => { map[p.branch] = p; });
+    return map;
+  }, [chart.palaces]);
+
+  const effectiveDaXianIndex = daXianIndex ?? chart.currentDaXianIndex;
+
+  const overlayData = useMemo(() => {
+    if (chart.scopeInfo && chart.scopeInfo.view !== 'mingpan') {
+      return buildSiHuaOverlay(chart.scopeInfo.stemIndex);
+    }
+    return {};
+  }, [chart.scopeInfo]);
+
+  const overlayLabel = useMemo(() => {
+    switch (timeView) {
+      case 'daxian': return '限';
+      case 'liunian': return '年';
+      case 'liuyue': return '月';
+      case 'liuri': return '日';
+      case 'liushi': return '时';
+      default: return undefined;
+    }
+  }, [timeView]);
+
+  const bottomDateInfo = useMemo(() => {
+    const bi = chart.birthInfo;
+    let baZi = '';
+    try {
+      const lunar = Lunar.fromDate(new Date(bi.year, bi.month - 1, bi.day));
+      const yearGan = lunar.getYearGan();
+      const yearZhi = lunar.getYearZhi();
+      const monthGan = lunar.getMonthGan();
+      const monthZhi = lunar.getMonthZhi();
+      const dayGan = lunar.getDayGan();
+      const dayZhi = lunar.getDayZhi();
+      const hourBranch = bi.hour;
+      const hourZhi = BRANCHES[hourBranch] ?? '';
+      const dayGanIndex = '甲乙丙丁戊己庚辛壬癸'.indexOf(dayGan);
+      const hourGanIndex = dayGanIndex >= 0 ? (dayGanIndex * 2 + hourBranch) % 10 : 0;
+      const hourGan = STEMS[hourGanIndex] ?? '';
+      baZi = `${yearGan}${yearZhi} ${monthGan}${monthZhi} ${dayGan}${dayZhi} ${hourGan}${hourZhi}`;
+    } catch {
+      // 静默失败：无法计算四柱时仅不展示该信息
+    }
+
+    return (
+      <div className="text-center">
+        <div className="text-[0.5625rem] mb-px" style={{ color: 'var(--zw-text-secondary)' }}>
+          {bi.year}年{bi.month}月{bi.day}日
+        </div>
+        <div className="text-[0.5625rem] mb-[0.1875rem]" style={{ color: 'var(--zw-text-secondary)' }}>
+          {STEMS[chart.displayLunarInfo.yearStem]}{BRANCHES[chart.displayLunarInfo.yearBranch]}年 {formatTraditionalLunarDate(chart.displayLunarInfo.isLeapMonth ? -chart.displayLunarInfo.lunarMonth : chart.displayLunarInfo.lunarMonth, chart.displayLunarInfo.lunarDay)}
+        </div>
+        {baZi && (
+          <div className="text-[0.625rem] font-mono tracking-[0.15em]" style={{ color: 'var(--zw-gold)' }}>
+            {baZi}
+          </div>
+        )}
+      </div>
+    );
+  }, [chart.birthInfo, chart.displayLunarInfo]);
+
+  const handlePalaceClick = useCallback((branch: number) => {
+    setSelectedBranch(prev => {
+      const isDeselecting = prev === branch;
+      const palace = palaceMap[branch];
+      if (palace) onPalaceSelect?.(isDeselecting ? null : palace);
+      return isDeselecting ? null : branch;
+    });
+  }, [palaceMap, onPalaceSelect]);
+
+  const highlightBranch = highlightedPalace?.branch ?? selectedBranch;
+  const sanFangRaw = highlightBranch !== null ? getSanFangSiZheng(highlightBranch) : null;
+  const sanFangSorted = sanFangRaw ? sortClockwise([...sanFangRaw]) : null;
+  const sanFangSet = sanFangSorted ? new Set(sanFangSorted) : null;
+
+  return (
+    <div className="w-full select-none">
+      <div
+        className="grid rounded-xl overflow-hidden relative w-full aspect-square"
+        style={{
+          gridTemplateColumns: '1fr 1fr 1fr 1fr',
+          gridTemplateRows: '1fr 1fr 1fr 1fr',
+          gap: '1px',
+          background: 'var(--zw-border)',
+          border: '1px solid var(--zw-border)',
+          boxShadow: '0 4px 32px var(--zw-shadow-board)',
+        }}
+      >
+        {ANIMATION_ORDER.map((branch, i) => {
+          const [row, col] = BRANCH_GRID_POS[branch];
+          const palace = palaceMap[branch];
+          if (!palace) return null;
+          return (
+            <div key={branch} style={{ gridRow: row, gridColumn: col }}>
+              <PalaceCell
+                palace={palace}
+                onClick={() => handlePalaceClick(branch)}
+                onStarClick={(star) => onStarSelect?.(star, palace)}
+                isSelected={selectedBranch === branch}
+                isSanFang={!!(sanFangSet?.has(branch) && highlightBranch !== branch)}
+                delay={i * 0.04}
+                overlayStarSiHua={Object.keys(overlayData).length > 0 ? overlayData : undefined}
+                overlayLabel={overlayLabel}
+                onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
+              />
+            </div>
+          );
+        })}
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.5 }}
+          className="group relative flex flex-col p-2 min-h-0 overflow-hidden"
+          style={{
+            gridRow: '2 / 4',
+            gridColumn: '2 / 4',
+            background: 'var(--zw-bg-primary)',
+          }}
+        >
+          <div
+            className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.06] group-hover:opacity-[0.10] transition-opacity duration-[400ms]"
+            style={{ fontSize: '11.25rem', color: 'var(--zw-gold)', lineHeight: 1 }}
+          >
+            ☯
+          </div>
+
+          <div className="relative z-10 text-center pb-1.5 flex-shrink-0">
+            <div className="text-[0.5625rem] tracking-[0.4em] font-semibold" style={{ color: 'var(--zw-gold)' }}>
+              紫微斗数
+            </div>
+            <div className="mx-auto mt-[0.1875rem]" style={{ width: 24, height: 1, background: 'var(--zw-gold)', opacity: 0.5 }} />
+          </div>
+
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-1.5 min-h-0">
+            {(() => {
+              const dx = effectiveDaXianIndex >= 0 ? chart.daXians[effectiveDaXianIndex] : undefined;
+              let main = '本命盘';
+              let sub = dx ? `${dx.startAge}–${dx.endAge}岁 · ${dx.palaceName}` : '';
+              if (chart.scopeInfo) {
+                main = `${chart.scopeInfo.stemName}${BRANCHES[chart.mingGongBranch]}`;
+                switch (chart.scopeInfo.view) {
+                  case 'mingpan':
+                    main = '本命盘';
+                    sub = dx ? `${dx.startAge}–${dx.endAge}岁 · ${dx.palaceName}` : '';
+                    break;
+                  case 'liunian':
+                    main = `${liunianYear}年`;
+                    sub = `${chart.scopeInfo.stemName}${BRANCHES[chart.mingGongBranch]} · ${chart.scopeInfo.label}`;
+                    break;
+                  case 'liuyue':
+                    main = `${liunianYear}年${liuyueMonth ?? 1}月`;
+                    sub = `${chart.scopeInfo.stemName}${BRANCHES[chart.mingGongBranch]} · ${chart.scopeInfo.label}`;
+                    break;
+                  case 'liuri':
+                    main = `${liunianYear}年${liuyueMonth ?? 1}月${liuriDay ?? 1}日`;
+                    sub = `${chart.scopeInfo.stemName}${BRANCHES[chart.mingGongBranch]} · ${chart.scopeInfo.label}`;
+                    break;
+                  case 'liushi':
+                    main = `${BRANCHES[liushiBranch ?? 0]}时`;
+                    sub = `${chart.scopeInfo.stemName}${BRANCHES[chart.mingGongBranch]} · ${chart.scopeInfo.label}`;
+                    break;
+                  case 'daxian':
+                    sub = dx ? `${dx.startAge}–${dx.endAge}岁 · ${chart.scopeInfo.label}` : chart.scopeInfo.label;
+                    break;
+                  default:
+                    sub = chart.scopeInfo.label;
+                }
+              }
+              return (
+                <motion.div
+                  key={`${chart.scopeInfo?.view ?? 'mingpan'}-${chart.scopeInfo?.stemIndex ?? 0}-${chart.scopeInfo?.label ?? ''}`}
+                  initial={{ opacity: 0.8, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3 }}
+                  className="text-center"
+                >
+                  <div
+                    className="font-light leading-none [text-shadow:0_0_18px_var(--zw-gold-glow)] group-hover:[text-shadow:0_0_18px_var(--zw-gold-glow-strong)] transition-[text-shadow] duration-[400ms]"
+                    style={{ fontSize: 'clamp(1rem, 5vw, 1.75rem)', color: 'var(--zw-gold)', letterSpacing: '-0.02em' }}
+                  >
+                    {main}
+                  </div>
+                  {sub && (
+                    <div className="mt-px text-[0.5625rem] tracking-[0.15em]" style={{ color: 'var(--zw-text-secondary)' }}>
+                      {sub}
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })()}
+
+            <div className="flex gap-[0.1875rem] justify-center mt-1">
+              <div
+                className="rounded-r-[0.1875rem] px-1 py-px flex items-baseline"
+                style={{ borderLeft: '2px solid var(--zw-gold)', background: 'var(--zw-gold-soft)' }}
+              >
+                <span className="text-[0.5rem]" style={{ color: 'var(--zw-text-tertiary)' }}>命宫</span>
+                <span className="text-[0.5625rem] font-semibold ml-0.5" style={{ color: 'var(--zw-gold)' }}>
+                  {STEMS[palaceMap[chart.mingGongBranch]?.stem ?? chart.lunarInfo.yearStem]}{BRANCHES[chart.mingGongBranch]}
+                </span>
+              </div>
+              <div
+                className="rounded-r-[0.1875rem] px-1 py-px flex items-baseline"
+                style={{ borderLeft: '2px solid var(--zw-info)', background: 'var(--zw-info-soft)' }}
+              >
+                <span className="text-[0.5rem]" style={{ color: 'var(--zw-text-tertiary)' }}>身宫</span>
+                <span className="text-[0.5625rem] font-semibold ml-0.5" style={{ color: 'var(--zw-info)' }}>
+                  {BRANCHES[chart.shenGongBranch]}
+                </span>
+              </div>
+              <div
+                className="rounded-r-[0.1875rem] px-1 py-px flex items-baseline"
+                style={{ borderLeft: '2px solid var(--zw-gold-dark)', background: 'var(--zw-gold-dark-soft)' }}
+              >
+                <span className="text-[0.5rem]" style={{ color: 'var(--zw-text-tertiary)' }}>五行局</span>
+                <span className="text-[0.5625rem] font-semibold ml-0.5" style={{ color: 'var(--zw-gold-dark)' }}>
+                  {chart.wuxingJuName}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative z-10 pt-1.5 flex-shrink-0" style={{ borderTop: '1px solid var(--zw-gold-divider)' }}>
+            {bottomDateInfo}
+          </div>
+        </motion.div>
+
+        {sanFangRaw !== null && (() => {
+          const p0 = BRANCH_SVG_POS[sanFangRaw[0]];
+          const p1 = BRANCH_SVG_POS[sanFangRaw[1]];
+          const p2 = BRANCH_SVG_POS[sanFangRaw[2]];
+          const p3 = BRANCH_SVG_POS[sanFangRaw[3]];
+          const dash = "5,4";
+          const lines = [
+            { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], stroke: "var(--zw-info-line)", sw: "2" },
+            { x1: p0[0], y1: p0[1], x2: p2[0], y2: p2[1], stroke: "var(--zw-purple-line)", sw: "1.8" },
+            { x1: p2[0], y1: p2[1], x2: p3[0], y2: p3[1], stroke: "var(--zw-purple-line)", sw: "1.8" },
+            { x1: p3[0], y1: p3[1], x2: p0[0], y2: p0[1], stroke: "var(--zw-purple-line)", sw: "1.8" },
+          ];
+          const dots = [
+            { cx: p0[0], cy: p0[1], r: 3.5, fill: "var(--zw-info-line-strong)" },
+            { cx: p1[0], cy: p1[1], r: 2.5, fill: "var(--zw-purple-line-strong)" },
+            { cx: p2[0], cy: p2[1], r: 2.5, fill: "var(--zw-purple-line-strong)" },
+            { cx: p3[0], cy: p3[1], r: 2.5, fill: "var(--zw-purple-line-strong)" },
+          ];
+          return (
+            <motion.div
+              key={highlightBranch}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+              className="pointer-events-none"
+              style={{ position: 'absolute', inset: 0, zIndex: 30 }}
+            >
+              <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block' }}>
+                {lines.map((l, i) => (
+                  <line
+                    key={i}
+                    x1={`${l.x1}%`} y1={`${l.y1}%`}
+                    x2={`${l.x2}%`} y2={`${l.y2}%`}
+                    stroke={l.stroke}
+                    strokeWidth={l.sw}
+                    strokeDasharray={dash}
+                    strokeLinecap="round"
+                  />
+                ))}
+                {dots.map((d, i) => (
+                  <circle
+                    key={i}
+                    cx={`${d.cx}%`} cy={`${d.cy}%`}
+                    r={d.r}
+                    fill={d.fill}
+                    stroke="var(--zw-white-stroke)"
+                    strokeWidth="0.8"
+                  />
+                ))}
+              </svg>
+            </motion.div>
+          );
+        })()}
+      </div>
+    </div>
+  );
+}

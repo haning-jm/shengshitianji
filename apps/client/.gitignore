@@ -1,0 +1,49 @@
+# 构建产物
+dist/
+dist-ssr/
+
+# 依赖
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 环境变量
+.env
+.env.local
+.env.production
+
+# 本地开发 / 临时文件
+__pycache__/
+*.pyc
+.superpowers/
+
+# 构建产物
+android/app/build
+android/.gradle
+android/local.properties
+android/app/release
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/assets/capacitor.config.json
+android/app/src/test
+android/app/src/androidTest
+android/app/src/main/java/com/getcapacitor
+android/gradle/wrapper/gradle-wrapper.jar
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# 构建输出
+apk/
+release/
+target/
+*.log

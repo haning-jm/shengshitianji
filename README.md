@@ -1,0 +1,70 @@
+# 盛世天机
+
+集紫微斗数、八字命理、六爻占卜、梅花易数、八字合婚、嫁娶择日于一体的传统文化命理工具。
+
+## 仓库结构
+
+```
+ziwei-open/
+├── apps/
+│   ├── client/   # Web 网页版 + Android 客户端（Capacitor 双端打包，一份代码）
+│   └── pc/       # Windows 桌面版（Tauri）
+└── package.json  # npm workspaces 根配置
+```
+
+## 技术栈
+
+- React 19 + TypeScript + Vite
+- 排盘引擎：iztro（紫微斗数）、lunar-javascript（八字/农历）
+- 桌面端：Tauri 2（Rust 壳）
+- 移动端：Capacitor 8（Android）
+
+## 环境要求
+
+- Node.js ≥ 20
+- Android 打包：Android Studio + JDK 17（仅 apps/client）
+- 桌面打包：Rust 工具链 + Tauri CLI（仅 apps/pc）
+
+## 快速开始
+
+```bash
+# 安装全部 workspace 依赖
+npm install
+
+# Web 网页版（开发）
+npm run dev:client
+
+# Android（需先构建 Web 产物再同步到原生工程）
+npm run build:client
+npm run build:android
+
+# 桌面版（开发）
+npm run dev:pc
+```
+
+## 架构说明
+
+### 前端与服务端协作
+
+AI 解读统一走 `/interpret` 流式接口：
+
+1. 客户端只发送 `feature`（hehun / bazi / ziwei / meihua / liuyao）+ 结构化 `payload`（排盘数据）+ `question`（用户问题）
+2. 服务端私有模块根据 feature 构建完整提示词（人设、铁律、输出规范），再透传大模型
+3. 流式结果返回客户端渲染
+
+**AI 提示词为核心私有资产，不包含在本开源仓库中。** 服务端（含提示词构建模块）为独立私有仓库。
+
+### 前端各功能模块
+
+| 功能 | 说明 |
+| --- | --- |
+| 紫微斗数 | 十二宫排盘、飞星四化、格局识别、大限/流年多层运限、AI 解读 |
+| 八字命理 | 四柱排盘、格局用神、神煞、大运流年、AI 解读 |
+| 梅花易数 | 时间/数字/文字/物象起卦、体用生克、变卦互卦 |
+| 六爻占卜 | 纳甲装卦、用神世应、六亲六兽、AI 解读 |
+| 八字合婚 | 传统合婚三关判级（年命/夫妻宫/配偶星）、AI 润色解读 |
+| 嫁娶择日 | 传统嫁娶择日规则、行嫁月份速查 |
+
+## 许可
+
+详见 LICENSE 文件。

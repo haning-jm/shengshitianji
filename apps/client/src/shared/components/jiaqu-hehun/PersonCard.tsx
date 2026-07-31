@@ -1,0 +1,183 @@
+/**
+ * 嫁娶择日 - 新人信息卡片
+ *
+ * 包含姓名/出生地/生日/时辰/八字展示/父母信息/兄弟姊妹插槽。
+ */
+import { useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { PROVINCES } from '@/shared/data/cities';
+import { GAN_WUXING } from '@/shared/bazi/constants';
+import type { BaziChart } from '@/shared/bazi/types';
+import type { XingJiaMonthType } from '@/jiaqu/core';
+import { BirthDateInput } from './BirthDateInput';
+import type { BirthDate, CalendarType } from './BirthDateInput';
+import { SectionTitle, Field } from '@/jiaqu/components/helpers';
+import { Picker } from '@/shared/components/Picker';
+
+const HOUR_BRANCHES: { value: number; label: string }[] = [
+  { value: 0, label: '子' },
+  { value: 1, label: '丑' },
+  { value: 2, label: '寅' },
+  { value: 3, label: '卯' },
+  { value: 4, label: '辰' },
+  { value: 5, label: '巳' },
+  { value: 6, label: '午' },
+  { value: 7, label: '未' },
+  { value: 8, label: '申' },
+  { value: 9, label: '酉' },
+  { value: 10, label: '戌' },
+  { value: 11, label: '亥' },
+  { value: 12, label: '晚子' },
+];
+
+export interface PersonData {
+  name: string;
+  birth: BirthDate;
+  hour: number;
+  province: string;
+  city: string;
+}
+
+export function PersonCard({
+  title, person, onChange, calendarType, yearGanZhi, shengXiao, chongHai,
+  baziChart, gender, xingJiaGuide, children, centered,
+}: {
+  title: string;
+  person: PersonData;
+  onChange: (p: PersonData) => void;
+  calendarType: CalendarType;
+  yearGanZhi: string;
+  shengXiao: string;
+  chongHai: { text: string; color: string };
+  baziChart?: BaziChart;
+  gender: 'male' | 'female';
+  xingJiaGuide?: Record<XingJiaMonthType, number[]>;
+  children?: ReactNode;
+  centered?: boolean;
+}) {
+  const centerClass = centered ? ' text-center' : '';
+  const cities = useMemo(() => {
+    const prov = PROVINCES.find((p) => p.name === person.province);
+    return prov ? prov.cities.map((c) => c.name) : [];
+  }, [person.province]);
+
+  return (
+    <section className="bg-zw-bg-primary rounded border border-zw-border p-2">
+      {title && (
+        <div className="flex items-center justify-between mb-1.5">
+          <SectionTitle>{title}</SectionTitle>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        {/* 姓名 + 出生地 同行 */}
+        <div className="grid grid-cols-5 gap-1">
+          <div className="col-span-2">
+            <Field label="姓名">
+              <input
+                type="text"
+                value={person.name}
+                onChange={(e) => onChange({ ...person, name: e.target.value })}
+                placeholder="请输入姓名"
+                className={`w-full px-1.5 py-1 text-[0.6875rem] bg-zw-bg-secondary border border-zw-border rounded text-zw-text-primary focus:outline-none focus:border-zw-gold${centerClass}`}
+              />
+            </Field>
+          </div>
+          <div className="col-span-3">
+            <Field label="出生地">
+              <div className="flex gap-0.5">
+                <Picker
+                  value={person.province}
+                  onChange={(v) => {
+                    const prov = PROVINCES.find((p) => p.name === v);
+                    const firstCity = prov?.cities[0]?.name ?? '';
+                    onChange({ ...person, province: v, city: firstCity });
+                  }}
+                  options={PROVINCES.map((p) => ({ value: p.name, label: p.name }))}
+                  placeholder="省份"
+                  className="flex-1"
+                />
+                <Picker
+                  value={person.city}
+                  onChange={(v) => onChange({ ...person, city: v })}
+                  options={cities.map((c) => ({ value: c, label: c }))}
+                  placeholder="城市"
+                  disabled={!person.province || cities.length === 0}
+                  className="flex-1"
+                />
+              </div>
+            </Field>
+          </div>
+        </div>
+
+        {/* 生日 + 时辰 同行 */}
+        <Field label={calendarType === 'solar' ? '公历生日' : '农历生日'} required>
+          <div className="grid grid-cols-2 gap-1">
+            <BirthDateInput
+              value={person.birth}
+              onChange={(v) => onChange({ ...person, birth: v })}
+              calendarType={calendarType}
+              showAge
+              centered={centered}
+            />
+            <Picker
+              value={String(person.hour)}
+              onChange={(v) => onChange({ ...person, hour: Number(v) })}
+              options={HOUR_BRANCHES.map((h) => ({ value: String(h.value), label: `${h.label}时` }))}
+              placeholder="时辰"
+              className="w-full"
+            />
+          </div>
+        </Field>
+
+        {/* 八字四柱展示 */}
+        {baziChart ? (
+          <div className="px-2 py-1.5 bg-zw-bg-secondary rounded text-[0.6875rem] overflow-x-auto whitespace-nowrap leading-relaxed">
+            <span className="text-zw-text-tertiary" title="四柱八字：年柱·月柱·日柱·时柱，依出生年月日时推算">八字</span>
+            <span className="text-zw-text-primary ml-1">
+              年柱 {baziChart.pillars.year.ganZhi} 月柱 {baziChart.pillars.month.ganZhi} 日柱 {baziChart.pillars.day.ganZhi} 时柱 {baziChart.pillars.time.ganZhi}
+            </span>
+            <span className="text-zw-text-tertiary ml-3" title="日柱天干，代表命主自身五行属性">日主</span>
+            <span className="text-zw-text-primary"> {baziChart.dayMaster}{GAN_WUXING[baziChart.dayMaster]}</span>
+            {gender === 'female' && xingJiaGuide && (
+              <>
+                <span className="text-zw-text-tertiary ml-4" title="大利月：女命行嫁最吉之月，利夫旺子，百无禁忌">大利月</span>
+                <span style={{ color: 'var(--zw-green-trad)' }}> {xingJiaGuide['大利'].map((m: number) => `${m}月`).join('·')}</span>
+                <span className="text-zw-text-tertiary ml-2" title="小利月：女命行嫁次吉之月，可用但次于大利月">小利月</span>
+                <span style={{ color: 'var(--zw-green-trad)' }}> {xingJiaGuide['小利'].map((m: number) => `${m}月`).join('·')}</span>
+              </>
+            )}
+            <span className="text-zw-text-tertiary ml-4" title="生肖属相，依出生年地支推算">属相：</span>
+            <span className="text-zw-text-primary">{shengXiao || '—'}</span>
+            {chongHai?.text && chongHai.text !== '—' && (
+              <>
+                <span className="text-zw-text-tertiary ml-4" title="新人双方属相冲合关系，六冲/相害为凶，三合/六合为吉">本命</span>
+                <span style={{ color: chongHai.color, fontWeight: 600 }}> {chongHai.text}</span>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="px-2 py-1.5 bg-zw-bg-secondary rounded text-[0.6875rem] overflow-x-auto whitespace-nowrap leading-relaxed">
+            {yearGanZhi && (
+              <>
+                <span className="text-zw-text-tertiary">年柱</span>
+                <span className="text-zw-text-primary ml-1">{yearGanZhi}</span>
+              </>
+            )}
+            <span className="text-zw-text-tertiary ml-4" title="生肖属相，依出生年地支推算">属相：</span>
+            <span className="text-zw-text-primary">{shengXiao || '—'}</span>
+            {chongHai?.text && chongHai.text !== '—' && (
+              <>
+                <span className="text-zw-text-tertiary ml-4" title="新人双方属相冲合关系，六冲/相害为凶，三合/六合为吉">本命</span>
+                <span style={{ color: chongHai.color, fontWeight: 600 }}> {chongHai.text}</span>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* 父母 + 兄弟姊妹插槽 */}
+        {children}
+      </div>
+    </section>
+  );
+}

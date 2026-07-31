@@ -1,0 +1,16 @@
+{
+  "name": "ziwei",
+  "private": true,
+  "version": "1.4.6",
+  "description": "盛世天机 - 集紫微斗数、八字命理、六爻占卜、梅花易数、八字合婚、嫁娶择日于一体的传统文化命理工具",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:client": "npm run dev --workspace apps/client",
+    "dev:pc": "npm run dev --workspace apps/pc",
+    "build:client": "npm run build --workspace apps/client",
+    "build:pc": "npm run build --workspace apps/pc",
+    "build:android": "npm run build:android --workspace apps/client"
+  }
+}
