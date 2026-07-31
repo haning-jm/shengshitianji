@@ -20,6 +20,7 @@ const BaZiPage = lazy(() => import('@/bazi/pages/BaZiPage').then(m => ({ default
 const JiaQuPage = lazy(() => import('@/jiaqu/pages/JiaQuPage').then(m => ({ default: m.JiaQuPage })));
 const HehunPage = lazy(() => import('@/hehun/pages/HehunPage').then(m => ({ default: m.HehunPage })));
 const DownloadPage = lazy(() => import('@/shared/components/DownloadPage').then(m => ({ default: m.DownloadPage })));
+const MinePage = lazy(() => import('@/shared/pages/MinePage').then(m => ({ default: m.MinePage })));
 /** 路径 -> 页面组件（用 componentId 去重，同一组件不同路径共享实例） */
 const PAGE_MAP: Record<string, { componentId: string; Component: ComponentType }> = {
   '/':                { componentId: 'qipan',           Component: QiPanPage },
@@ -31,6 +32,7 @@ const PAGE_MAP: Record<string, { componentId: string; Component: ComponentType }
   '/jiaqu':           { componentId: 'jiaqu',           Component: JiaQuPage },
   '/hehun':           { componentId: 'hehun',           Component: HehunPage },
   '/download':        { componentId: 'download',        Component: DownloadPage },
+  '/mine':            { componentId: 'mine',            Component: MinePage },
 };
 
 function LazyFallback() {

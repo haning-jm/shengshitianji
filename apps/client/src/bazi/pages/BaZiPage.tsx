@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { BirthForm } from '@/shared/components/BirthForm';
 import { BaziChartBoard } from '@/bazi/components/BaziChartBoard';
 import { BaziAIChat } from '@/bazi/components/BaziAIChat';
@@ -49,6 +50,7 @@ export function BaZiPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [history, setHistory] = useState<BaziHistoryItem[]>(() => loadHistory());
   const chartRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
 
   // locked 状态持久化
   useEffect(() => {
@@ -71,6 +73,21 @@ export function BaZiPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 支持从"我的"页跳转加载指定历史
+  useEffect(() => {
+    const st = location.state as { historyId?: string } | null;
+    if (st?.historyId) {
+      const item = history.find((h) => h.id === st.historyId);
+      if (item) {
+        setChart(item.chart);
+        setError('');
+        window.history.replaceState({}, '');
+      }
+    }
+    // 依赖 location.state：KeepAlive 下页面常驻，需在每次带 state 跳转时重新加载
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   // 卸载时：locked 则保存 chart，否则清除
   useEffect(() => {
