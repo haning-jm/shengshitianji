@@ -128,7 +128,7 @@ function App() {
   return (
     <HashRouter>
       {loginError && (
-        <div className="bg-zw-danger/20 text-zw-danger text-xs px-3 py-2 text-center fixed top-0 left-0 right-0 z-50">
+        <div className="bg-zw-danger/20 text-zw-danger text-xs px-3 py-2 text-center fixed top-0 left-0 right-0 z-50 app-error-banner pointer-events-none">
           <span>{loginError}</span>
         </div>
       )}

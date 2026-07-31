@@ -7,7 +7,14 @@ export const IS_NATIVE_PHONE =
   Capacitor.isNativePlatform() &&
   (window.devicePixelRatio || 1) >= 2;
 
-/** 判断当前是否为手机端布局（原生手机 或 视口宽度 < 769px） */
+/** 开发调试：URL 参数 ?mobile=1 强制手机布局（浏览器验证用） */
+export const FORCE_MOBILE = (() => {
+  try {
+    return new URLSearchParams(window.location.search).get('mobile') === '1';
+  } catch { return false; }
+})();
+
+/** 判断当前是否为手机端布局（原生手机 或 视口宽度 < 769px 或 URL 参数强制） */
 export function isMobileViewport(): boolean {
-  return IS_NATIVE_PHONE || window.innerWidth < 769;
+  return IS_NATIVE_PHONE || FORCE_MOBILE || window.innerWidth < 769;
 }

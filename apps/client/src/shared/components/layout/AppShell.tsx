@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, Suspense, lazy, type Componen
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileTopNav, MobileBottomNav, FUNCTION_PATHS } from './MobileNav';
-import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
+import { IS_NATIVE_PHONE, FORCE_MOBILE } from '@/shared/utils/viewport';
 
 // 首页必须立即加载
 import { QiPanPage } from '@/ziwei/pages/QiPanPage';
@@ -115,7 +115,7 @@ const isValidTheme = (v: string): v is ThemeType => THEME_ORDER.includes(v as Th
 
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
-  const [isMobile, setIsMobile] = useState(IS_NATIVE_PHONE || window.innerWidth < 769);
+  const [isMobile, setIsMobile] = useState(IS_NATIVE_PHONE || FORCE_MOBILE || window.innerWidth < 769);
   const [theme, setTheme] = useState<ThemeType>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -140,7 +140,7 @@ export function AppShell() {
 
   useEffect(() => {
     const handleResize = () => {
-      const mobile = IS_NATIVE_PHONE || window.innerWidth < 769;
+      const mobile = IS_NATIVE_PHONE || FORCE_MOBILE || window.innerWidth < 769;
       setIsMobile(mobile);
     };
     window.addEventListener('resize', handleResize);
