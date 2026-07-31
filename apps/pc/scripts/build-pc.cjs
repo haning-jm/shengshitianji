@@ -1,6 +1,10 @@
 /**
  * PC 端一键构建脚本
- * 流程：清理缓存 → 版本号递增 → Tauri 构建 → 复制产物 → 清理构建文件
+ * 流程：清理缓存 → 版本号递增（可跳过）→ Tauri 构建 → 复制产物 → 清理构建文件
+ *
+ * 用法：
+ *   node scripts/build-pc.cjs                # 构建并递增版本号
+ *   node scripts/build-pc.cjs --skip-bump    # 仅构建，不递增版本号
  */
 const fs = require('fs');
 const path = require('path');
@@ -11,15 +15,51 @@ const RELEASE_DIR = path.join(ROOT, 'release');
 const TAURI_CONF = path.join(ROOT, 'src-tauri', 'tauri.conf.json');
 const PKG_JSON = path.join(ROOT, 'package.json');
 
+// ── 解析命令行参数 ──────────────────────────────────────────────
+const args = process.argv.slice(2);
+const config = { skipBump: false };
+
+for (const arg of args) {
+  if (arg === '--skip-bump') {
+    config.skipBump = true;
+  } else {
+    console.error(`未知参数: ${arg}`);
+    process.exit(1);
+  }
+}
+
 // ── 工具函数 ──
 function log(step, msg) {
   const line = `\n[${step}] ${msg}`;
   console.log(line);
 }
 
+// 收集从 ROOT 到文件系统根之间所有 node_modules/.bin（兼容 npm workspaces 依赖提升）
+function binDirs() {
+  const dirs = [];
+  let cur = ROOT;
+  while (true) {
+    dirs.push(path.join(cur, 'node_modules', '.bin'));
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return dirs.join(';');
+}
+
 function run(cmd, opts = {}) {
   console.log(`  > ${cmd}`);
-  return execSync(cmd, { cwd: ROOT, stdio: 'inherit', ...opts });
+  return execSync(cmd, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: true,
+    env: {
+      ...process.env,
+      // npm scripts 会注入 node_modules/.bin，直接调用时需手动补齐
+      PATH: `${binDirs()};${process.env.PATH || ''}`,
+    },
+    ...opts,
+  });
 }
 
 function bump(v) {
@@ -43,15 +83,21 @@ function main() {
   try { run('node --version'); } catch { console.error('错误：未找到 Node.js'); process.exit(1); }
 
   // 3. 版本号递增
-  log('3/7', '递增版本号...');
-  const tauriOld = JSON.parse(fs.readFileSync(TAURI_CONF, 'utf-8'));
-  const pkgOld = JSON.parse(fs.readFileSync(PKG_JSON, 'utf-8'));
-  const newVer = bump(tauriOld.version);
-  tauriOld.version = newVer;
-  pkgOld.version = newVer;
-  fs.writeFileSync(TAURI_CONF, JSON.stringify(tauriOld, null, 2) + '\n');
-  fs.writeFileSync(PKG_JSON, JSON.stringify(pkgOld, null, 2) + '\n');
-  console.log(`  ${tauriOld.version} → ${newVer}`);
+  let newVer;
+  if (config.skipBump) {
+    log('3/7', '跳过版本号递增');
+    newVer = JSON.parse(fs.readFileSync(TAURI_CONF, 'utf-8')).version;
+  } else {
+    log('3/7', '递增版本号...');
+    const tauriOld = JSON.parse(fs.readFileSync(TAURI_CONF, 'utf-8'));
+    const pkgOld = JSON.parse(fs.readFileSync(PKG_JSON, 'utf-8'));
+    newVer = bump(tauriOld.version);
+    tauriOld.version = newVer;
+    pkgOld.version = newVer;
+    fs.writeFileSync(TAURI_CONF, JSON.stringify(tauriOld, null, 2) + '\n');
+    fs.writeFileSync(PKG_JSON, JSON.stringify(pkgOld, null, 2) + '\n');
+    console.log(`  ${tauriOld.version} → ${newVer}`);
+  }
 
   // 4. 创建输出目录
   log('4/8', '创建 release/ 子目录...');

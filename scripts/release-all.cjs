@@ -1,0 +1,126 @@
+/**
+ * 三端一键构建打包脚本（Web / Android / PC）
+ *
+ * 流程：前置检查 → 统一递增版本号（三端同版本）→ 依次打包 Web → Android → PC
+ *
+ * 用法：
+ *   node scripts/release-all.cjs              # 统一递增版本号并打包三端
+ *   node scripts/release-all.cjs --skip-bump  # 不递增版本号，按当前版本打包三端
+ *
+ * 产物：
+ *   Web:     apps/client/dist/
+ *   Android: apps/client/apk/盛世天机-v{版本}.apk
+ *   PC:      apps/pc/release/portable/  +  release/installer/
+ */
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const REPO = path.resolve(__dirname, '..');
+const CLIENT = path.join(REPO, 'apps', 'client');
+const PC = path.join(REPO, 'apps', 'pc');
+const REPO_PKG = path.join(REPO, 'package.json');
+const CLIENT_PKG = path.join(CLIENT, 'package.json');
+const PC_PKG = path.join(PC, 'package.json');
+const TAURI_CONF = path.join(PC, 'src-tauri', 'tauri.conf.json');
+const GRADLE = path.join(CLIENT, 'android', 'app', 'build.gradle');
+
+// ── 解析命令行参数 ──────────────────────────────────────────────
+const args = process.argv.slice(2);
+const config = { skipBump: false };
+
+for (const arg of args) {
+  if (arg === '--skip-bump') {
+    config.skipBump = true;
+  } else {
+    console.error(`未知参数: ${arg}`);
+    process.exit(1);
+  }
+}
+
+// ── 工具函数 ────────────────────────────────────────────────────
+function log(step, msg) {
+  console.log(`\n[${step}] ${msg}`);
+}
+
+function run(cmd, opts = {}) {
+  console.log(`  > ${cmd}`);
+  return execSync(cmd, { cwd: REPO, stdio: 'inherit', ...opts });
+}
+
+function bump(v) {
+  const [maj, min, pat] = v.split('.').map(Number);
+  let np = pat + 1, nm = min, nM = maj;
+  if (np >= 10) { np = 0; nm += 1; }
+  if (nm >= 10) { nm = 0; nM += 1; }
+  return `${nM}.${nm}.${np}`;
+}
+
+// ── 主流程 ──────────────────────────────────────────────────────
+function main() {
+  // 1. 前置检查
+  log('1/6', '检查构建环境...');
+  try { run('node --version'); } catch { console.error('错误：未找到 Node.js'); process.exit(1); }
+  try { run('rustc --version'); } catch { console.error('错误：未找到 Rust'); process.exit(1); }
+
+  // 2. 统一递增版本号（三端同版本）
+  let ver;
+  if (config.skipBump) {
+    log('2/6', '跳过版本号递增');
+    ver = JSON.parse(fs.readFileSync(CLIENT_PKG, 'utf-8')).version;
+    console.log(`  当前版本 ${ver}`);
+  } else {
+    log('2/6', '统一递增版本号（三端同版本）...');
+    const repoPkg = JSON.parse(fs.readFileSync(REPO_PKG, 'utf-8'));
+    const clientPkg = JSON.parse(fs.readFileSync(CLIENT_PKG, 'utf-8'));
+    const pcPkg = JSON.parse(fs.readFileSync(PC_PKG, 'utf-8'));
+    const tauriConf = JSON.parse(fs.readFileSync(TAURI_CONF, 'utf-8'));
+    ver = bump(clientPkg.version);
+
+    // 仓库根 / client / pc package.json
+    repoPkg.version = ver;
+    clientPkg.version = ver;
+    pcPkg.version = ver;
+    fs.writeFileSync(REPO_PKG, JSON.stringify(repoPkg, null, 2) + '\n');
+    fs.writeFileSync(CLIENT_PKG, JSON.stringify(clientPkg, null, 2) + '\n');
+    fs.writeFileSync(PC_PKG, JSON.stringify(pcPkg, null, 2) + '\n');
+
+    // tauri.conf.json
+    tauriConf.version = ver;
+    fs.writeFileSync(TAURI_CONF, JSON.stringify(tauriConf, null, 2) + '\n');
+
+    // android build.gradle（versionCode / versionName）
+    const [maj, min, pat] = ver.split('.').map(Number);
+    const versionCode = maj * 10000 + min * 100 + pat;
+    let gradle = fs.readFileSync(GRADLE, 'utf8');
+    gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+    gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${ver}"`);
+    fs.writeFileSync(GRADLE, gradle);
+
+    console.log(`  ${clientPkg.version} → ${ver} (versionCode: ${versionCode})`);
+  }
+
+  // 3. Web 端
+  log('3/6', '打包 Web 端...');
+  run('node apps/client/scripts/build-web.cjs --skip-bump');
+
+  // 4. Android 端
+  log('4/6', '打包 Android 端...');
+  run('node apps/client/scripts/build-apk.cjs --skip-bump');
+
+  // 5. PC 端
+  log('5/6', '打包 PC 端...');
+  run('node apps/pc/scripts/build-pc.cjs --skip-bump');
+
+  // 6. 汇总产物
+  log('6/6', `三端打包完成（v${ver}），产物：`);
+  console.log('  ├─ Web:    apps/client/dist/');
+  console.log('  ├─ Android: apps/client/apk/盛世天机-v' + ver + '.apk');
+  console.log('  ├─ PC portable:  apps/pc/release/portable/');
+  console.log('  └─ PC installer: apps/pc/release/installer/');
+  console.log('\n========================================');
+  console.log('  三端一键打包完成！');
+  console.log('========================================\n');
+}
+
+main();

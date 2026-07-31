@@ -11,6 +11,7 @@
     "dev:pc": "npm run dev --workspace apps/pc",
     "build:client": "npm run build --workspace apps/client",
     "build:pc": "npm run build --workspace apps/pc",
-    "build:android": "npm run build:android --workspace apps/client"
+    "build:android": "npm run build:android --workspace apps/client",
+    "release:all": "node scripts/release-all.cjs"
   }
 }
