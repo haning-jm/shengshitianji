@@ -6,7 +6,6 @@ import { useAIStore } from '@/store/aiStore';
 import { useAIStream } from '@/core/use-ai-stream';
 import type { ZiweiChart, Palace } from '@/core/ziwei/types';
 import { generateHoroscopeChart } from '@/core/ziwei/algorithm';
-import { useSampleStore } from '@/store/sampleStore';
 import { validateInterpretation } from '@/core/ziwei/interpretation-validator';
 import {
   VIEW_LABELS,
@@ -233,17 +232,9 @@ export function InsightPanel({ chart: chartProp, selectedPalace, selectedSiHua }
 
   const streamResponse = async (
     question: string,
-    ragTopic?: string,
-    topicKey?: string,
   ) => {
     if (!activeModel) return;
 
-    // RAG 注入：从样本库取同盘样本的当前主题解读作为 reference
-    // 问答模式：根据用户问题文本动态识别主题宫位，覆盖 selectedPalace
-    const resolvedTopic = topicKey;
-    const sampleTopics = useSampleStore.getState().sampleTopics;
-    const effectiveTopic = resolvedTopic || ragTopic;
-    const topicContent = effectiveTopic ? sampleTopics?.[effectiveTopic] : undefined;
     // 从用户问题中识别主题宫位
     const detectedTopic = question
       ? detectTopicFromQuestion(question)
@@ -288,11 +279,7 @@ export function InsightPanel({ chart: chartProp, selectedPalace, selectedSiHua }
       }
     }
     // 纯数据 payload（提示词规则由服务端私有模块根据 view/focusPalace/theme 动态组装）
-    const payloadMeta = buildPayload(chart, focusPalace, themeLabel, baseChart, yunxianStack);
-    const payload: Record<string, unknown> = { ...payloadMeta };
-    if (topicContent) {
-      payload.reference = topicContent;
-    }
+    const payload = buildPayload(chart, focusPalace, themeLabel, baseChart, yunxianStack);
 
     // AI 缓存 key：纳入运限参数，避免不同大限/流年命中相同缓存
     const birthInfoKey = JSON.stringify({
@@ -314,10 +301,10 @@ export function InsightPanel({ chart: chartProp, selectedPalace, selectedSiHua }
     setMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
 
     // 调用 useAIStream 统一处理流式/缓存/超时/重试
-    await aiSend(payload, question, activeModel, cacheKey);
+    await aiSend(payload as unknown as Record<string, unknown>, question, activeModel, cacheKey);
   };
 
-  const sendMessage = (text: string, hidden = false, ragTopic?: string, topicKey?: string) => {
+  const sendMessage = (text: string, hidden = false) => {
     if (!text.trim() || sendingRef.current) return;
     sendingRef.current = true;
 
@@ -326,7 +313,7 @@ export function InsightPanel({ chart: chartProp, selectedPalace, selectedSiHua }
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     // P2-11修复：流式逻辑统一交给 useAIStream，finally 中重置 sendingRef
-    streamResponse(text, ragTopic, topicKey).finally(() => {
+    streamResponse(text).finally(() => {
       sendingRef.current = false;
     });
   };

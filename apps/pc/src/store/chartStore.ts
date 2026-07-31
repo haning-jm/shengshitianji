@@ -143,7 +143,6 @@ export const useChartStore = create<ChartState>()(
   },
   clearHistory: () => {
     // P2-9修复：清空历史列表但保留当前命盘，避免命盘页内容突然消失
-    // P2-4修复：sampleStore 清理由组件层处理，避免跨 store 耦合
     set({ history: [] });
   },
   clearCurrentChart: () => {

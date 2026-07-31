@@ -2,7 +2,7 @@
  * 命宫主星解读 —— 结构定义与默认回退
  *
  * 提供雷达图维度、解读数据类型等接口定义。
- * 详细 13 主题命盘论断由样本 RAG 提供（见 InsightPanel / AIChatPanel），
+ * 详细 13 主题命盘论断由 AI 解读生成（见 InsightPanel / AIChatPanel），
  * 此模块仅保留类型与默认回退，不再维护主星级占位内容。
  */
 
@@ -52,7 +52,7 @@ export const RADAR_DIMENSIONS: { key: keyof StarRadar; label: string }[] = [
 
 /**
  * 获取主星解读（默认回退）。
- * 详细论断由 51.84 万同盘样本 RAG 注入 AI prompt 生成，
+ * 详细论断由 AI 解读基于排盘数据与典籍生成，
  * 此处仅返回基础结构化回退值供 ChartAnalysisView 展示框架。
  */
 export function getStarInsight(star: string): StarInsight {
@@ -68,12 +68,12 @@ export function getStarInsight(star: string): StarInsight {
       personality: 70,
       health: 70,
     },
-    summary: `${star}坐命之人，先天格局有其独特之处。详细命格分析请使用右侧「AI 解读」面板，系统将基于 51.84 万份同盘样本提供专业论断。`,
+    summary: `${star}坐命之人，先天格局有其独特之处。详细命格分析请使用右侧「AI 解读」面板，系统将基于命盘数据与传统典籍提供专业论断。`,
     oneLiner: `${star}之性，贵在自知；具体格局需结合全盘四化、三方四正综合判断。`,
     coreJudgement: `${star}为命宫主星，先天特质需结合亮度（庙旺利陷）、会照星曜、本命四化及大限动态方能完整评估。请通过 AI 解读获取基于典籍与大数据的综合分析。`,
-    advantages: '详见 AI 解读面板 —— 同盘样本 RAG 论断',
-    relationship: '详见 AI 解读面板 —— 同盘样本 RAG 论断',
-    growth: '详见 AI 解读面板 —— 同盘样本 RAG 论断',
-    shenGong: '详见 AI 解读面板 —— 同盘样本 RAG 论断',
+    advantages: '详见 AI 解读面板 —— AI 专业论断',
+    relationship: '详见 AI 解读面板 —— AI 专业论断',
+    growth: '详见 AI 解读面板 —— AI 专业论断',
+    shenGong: '详见 AI 解读面板 —— AI 专业论断',
   };
 }

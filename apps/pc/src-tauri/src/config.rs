@@ -10,9 +10,6 @@ pub struct AppConfig {
     /// 用户自定义的数据目录。若不存在或无效，则回退到 exe 所在目录下的 data/ 子目录。
     #[serde(rename = "dataDir")]
     pub data_dir: Option<String>,
-    /// 用户指定的样本源目录，程序直接读取该目录下的 .jsonl.gz 样本，不复制到数据目录。
-    #[serde(rename = "sampleSourceDir")]
-    pub sample_source_dir: Option<String>,
 }
 
 /// 默认数据目录：exe 所在目录下的 data/ 子目录
@@ -60,38 +57,6 @@ pub fn effective_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = default_data_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("创建数据目录失败: {}", e))?;
     Ok(dir)
-}
-
-/// 获取用户配置的样本源目录。未设置或目录不存在时返回错误。
-pub fn sample_source_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let config = load_config(app)?;
-    match config.sample_source_dir {
-        Some(dir) => {
-            let p = PathBuf::from(dir);
-            if p.exists() {
-                Ok(p)
-            } else {
-                Err("样本源目录不存在，请重新设置".to_string())
-            }
-        }
-        None => Err("样本源目录未设置".to_string()),
-    }
-}
-
-#[tauri::command]
-pub fn get_sample_source_dir(app: AppHandle) -> Result<Option<String>, String> {
-    Ok(load_config(&app)?.sample_source_dir)
-}
-
-#[tauri::command]
-pub fn set_sample_source_dir(app: AppHandle, source_dir: String) -> Result<(), String> {
-    let p = PathBuf::from(&source_dir);
-    if !p.exists() {
-        return Err("目录不存在".to_string());
-    }
-    let mut config = load_config(&app)?;
-    config.sample_source_dir = Some(source_dir);
-    save_config(&app, &config)
 }
 
 #[derive(Debug, Serialize)]
@@ -154,13 +119,6 @@ pub async fn set_data_dir(
             })?;
         }
 
-        // 迁移样本文件
-        let old_samples = old_dir.join("samples");
-        let new_samples = new_path.join("samples");
-        if old_samples.exists() {
-            copy_dir_recursively(&old_samples, &new_samples)?;
-        }
-
         // 更新配置
         let mut config = load_config(&app)?;
         config.data_dir = Some(new_dir.clone());
@@ -180,21 +138,4 @@ pub async fn set_data_dir(
     }
 
     get_data_dir_info(app)
-}
-
-fn copy_dir_recursively(src: &PathBuf, dst: &PathBuf) -> Result<(), String> {
-    fs::create_dir_all(dst).map_err(|e| format!("创建目录失败 {}: {}", dst.display(), e))?;
-    for entry in fs::read_dir(src).map_err(|e| format!("读取目录失败: {}", e))? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let src_path = entry.path();
-        let dst_path = dst.join(entry.file_name());
-        if src_path.is_dir() {
-            copy_dir_recursively(&src_path, &dst_path)?;
-        } else {
-            fs::copy(&src_path, &dst_path).map_err(|e| {
-                format!("复制文件失败 {} -> {}: {}", src_path.display(), dst_path.display(), e)
-            })?;
-        }
-    }
-    Ok(())
 }

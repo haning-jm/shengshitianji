@@ -43,8 +43,7 @@
     "view": "mingpan",
     "focusPalace": "夫妻宫",
     "theme": "感情婚姻专题",
-    "hasYunxianStack": true,
-    "reference": "RAG 参考样本（可选，放入 user 消息的独立参考块）"
+    "hasYunxianStack": true
   },
   "question": "今年适合换工作吗"
 }
@@ -57,7 +56,6 @@
 | `focusPalace` | 当前聚焦宫位（如 `夫妻宫`），可选 |
 | `theme` | 当前分析主题名称，可选 |
 | `hasYunxianStack` | 是否附带多层运限栈数据（大限/流年/流月/流日/流时五层叠加） |
-| `reference` | 知识库参考样本文本，可选；服务端会放入 user 消息段独立块 |
 
 ### 3.2 bazi（八字命理）
 

@@ -3,7 +3,6 @@
 mod commands;
 mod config;
 mod db;
-mod samples;
 
 use std::sync::Mutex;
 use tauri::Manager;
@@ -72,12 +71,6 @@ fn main() {
             commands::pick_directory,
             commands::save_chart_file,
             commands::save_image_file,
-            commands::query_samples,
-            commands::import_samples,
-            commands::get_sample_index_stats,
-            commands::get_sample_detail,
-            commands::get_sample_by_birth,
-            commands::check_samples_dir,
             commands::list_favorites,
             commands::add_favorite,
             commands::remove_favorite,
@@ -100,8 +93,6 @@ fn main() {
             commands::http_fetch_stream,
             config::get_data_dir_info,
             config::set_data_dir,
-            config::get_sample_source_dir,
-            config::set_sample_source_dir,
         ])
         .build(tauri::generate_context!());
 

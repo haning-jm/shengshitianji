@@ -1,5 +1,4 @@
-use crate::commands::{SampleQuery, SampleRecord};
-use rusqlite::{types::Value, Connection};
+use rusqlite::Connection;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::AppHandle;
@@ -47,24 +46,6 @@ pub fn init_db(handle: &AppHandle) -> Result<Connection, String> {
             .map_err(|e| e.to_string())?;
     }
 
-    // Schema migration: recreate sample_index if it predates sample_hash/note columns.
-    let needs_recreate: bool = {
-        let mut stmt = conn
-            .prepare("PRAGMA table_info(sample_index)")
-            .map_err(|e| e.to_string())?;
-        let columns: Result<Vec<String>, _> = stmt
-            .query_map([], |row| row.get::<_, String>("name"))
-            .map_err(|e| e.to_string())?
-            .collect();
-        columns
-            .map(|cols| !cols.contains(&"sample_hash".to_string()))
-            .unwrap_or(true)
-    };
-    if needs_recreate {
-        conn.execute("DROP TABLE IF EXISTS sample_index", [])
-            .map_err(|e| e.to_string())?;
-    }
-
     conn.execute_batch(
         r#"
             CREATE TABLE IF NOT EXISTS profiles (
@@ -95,26 +76,6 @@ pub fn init_db(handle: &AppHandle) -> Result<Connection, String> {
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
-
-            CREATE TABLE IF NOT EXISTS sample_index (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                year_stem TEXT NOT NULL,
-                year_branch TEXT NOT NULL,
-                month INTEGER NOT NULL,
-                day INTEGER NOT NULL,
-                hour INTEGER NOT NULL,
-                gender TEXT NOT NULL,
-                file_path TEXT NOT NULL,
-                offset INTEGER NOT NULL,
-                sample_hash TEXT UNIQUE NOT NULL,
-                note TEXT
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_sample_lookup
-            ON sample_index(year_stem, year_branch, month, day, hour, gender);
-
-            CREATE INDEX IF NOT EXISTS idx_sample_hash
-            ON sample_index(sample_hash);
 
             CREATE TABLE IF NOT EXISTS favorites (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -231,128 +192,6 @@ where
     let guard = state.lock().map_err(|e| e.to_string())?;
     let conn = guard.as_ref().ok_or("数据库未初始化")?;
     f(conn)
-}
-
-pub fn with_conn_mut<F, R>(state: &DbState, f: F) -> Result<R, String>
-where
-    F: FnOnce(&mut Connection) -> Result<R, String>,
-{
-    let mut guard = state.lock().map_err(|e| e.to_string())?;
-    let conn = guard.as_mut().ok_or("数据库未初始化")?;
-    f(conn)
-}
-
-pub fn query_samples(conn: &Connection, query: SampleQuery) -> Result<Vec<SampleRecord>, String> {
-    let mut sql = "SELECT id, year_stem, year_branch, month, day, hour, gender, note FROM sample_index WHERE 1=1".to_string();
-    let mut params: Vec<Value> = Vec::new();
-
-    if let Some(v) = query.year_stem {
-        sql.push_str(" AND year_stem = ?");
-        params.push(Value::Text(v));
-    }
-    if let Some(v) = query.year_branch {
-        sql.push_str(" AND year_branch = ?");
-        params.push(Value::Text(v));
-    }
-    if let Some(v) = query.month {
-        sql.push_str(" AND month = ?");
-        params.push(Value::Integer(i64::from(v)));
-    }
-    if let Some(v) = query.day {
-        sql.push_str(" AND day = ?");
-        params.push(Value::Integer(i64::from(v)));
-    }
-    if let Some(v) = query.hour {
-        sql.push_str(" AND hour = ?");
-        params.push(Value::Integer(i64::from(v)));
-    }
-    if let Some(v) = query.gender {
-        sql.push_str(" AND gender = ?");
-        params.push(Value::Text(v));
-    }
-
-    sql.push_str(" LIMIT ?");
-    params.push(Value::Integer(i64::from(query.limit.unwrap_or(100))));
-
-    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
-    let rows = stmt
-        .query_map(rusqlite::params_from_iter(params.iter()), |row| {
-            Ok(SampleRecord {
-                id: row.get(0)?,
-                year_stem: row.get(1)?,
-                year_branch: row.get(2)?,
-                month: row.get(3)?,
-                day: row.get(4)?,
-                hour: row.get(5)?,
-                gender: row.get(6)?,
-                note: row.get(7)?,
-            })
-        })
-        .map_err(|e| e.to_string())?;
-
-    let mut records = Vec::new();
-    for row in rows {
-        records.push(row.map_err(|e| e.to_string())?);
-    }
-
-    Ok(records)
-}
-
-pub fn clear_sample_index(conn: &Connection) -> Result<usize, String> {
-    conn.execute("DELETE FROM sample_index", [])
-        .map_err(|e| e.to_string())
-}
-
-#[derive(Debug)]
-pub struct SampleIndexRow {
-    pub year_stem: String,
-    pub year_branch: String,
-    pub month: i32,
-    pub day: i32,
-    pub hour: i32,
-    pub gender: String,
-    pub file_path: String,
-    pub offset: i64,
-    pub sample_hash: String,
-    pub note: Option<String>,
-}
-
-pub fn insert_sample_batch(
-    conn: &mut Connection,
-    rows: &[SampleIndexRow],
-) -> Result<usize, String> {
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    {
-        let mut stmt = tx
-            .prepare(
-                "INSERT OR IGNORE INTO sample_index
-                 (year_stem, year_branch, month, day, hour, gender, file_path, offset, sample_hash, note)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-            )
-            .map_err(|e| e.to_string())?;
-        for row in rows {
-            stmt.execute(rusqlite::params![
-                row.year_stem,
-                row.year_branch,
-                row.month,
-                row.day,
-                row.hour,
-                row.gender,
-                row.file_path,
-                row.offset,
-                row.sample_hash,
-                row.note,
-            ])
-            .map_err(|e| e.to_string())?;
-        }
-    }
-    tx.commit().map_err(|e| e.to_string())?;
-    Ok(rows.len())
-}
-
-pub fn get_sample_count(conn: &Connection) -> Result<i64, String> {
-    conn.query_row("SELECT COUNT(*) FROM sample_index", [], |row| row.get(0))
-        .map_err(|e| e.to_string())
 }
 
 // ─── 收藏（favorites）CRUD ───────────────────────────────────
@@ -550,40 +389,6 @@ pub fn clear_history_records(conn: &Connection) -> Result<usize, String> {
         .map_err(|e| e.to_string())?;
     conn.execute("DELETE FROM profiles", [])
         .map_err(|e| e.to_string())
-}
-
-/// 按出生条件精确查询单条样本的位置（file_path + offset）
-/// 用于 RAG 检索：根据用户出生信息找到同盘样本
-pub fn query_sample_by_birth(
-    conn: &Connection,
-    year_stem: &str,
-    year_branch: &str,
-    month: i32,
-    day: i32,
-    hour: i32,
-    gender: &str,
-) -> Result<Option<(String, i64)>, String> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT file_path, offset FROM sample_index
-             WHERE year_stem = ?1 AND year_branch = ?2
-               AND month = ?3 AND day = ?4 AND hour = ?5 AND gender = ?6
-             LIMIT 1",
-        )
-        .map_err(|e| e.to_string())?;
-
-    let mut rows = stmt
-        .query_map(
-            rusqlite::params![year_stem, year_branch, month, day, hour, gender],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
-        )
-        .map_err(|e| e.to_string())?;
-
-    match rows.next() {
-        Some(Ok(loc)) => Ok(Some(loc)),
-        Some(Err(e)) => Err(e.to_string()),
-        None => Ok(None),
-    }
 }
 
 // ─── 嫁娶择日存档（jiaqu_records）CRUD ────────────────────────

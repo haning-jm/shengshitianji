@@ -5,7 +5,7 @@
  * 以及各生活领域（事业/感情/财富/健康）的倾向性说明。
  *
  * 此数据用于 prompt-builder 将主星知识注入 AI system prompt，
- * 作为 AI 解读的基础参考框架。13 主题的详细命盘论断由样本 RAG 提供。
+ * 作为 AI 解读的基础参考框架。13 主题的详细命盘论断由 AI 解读生成。
  */
 
 import type { TopicKey } from './topic-meta';
