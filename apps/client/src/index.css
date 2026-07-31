@@ -512,3 +512,14 @@ button {
     gap: 1rem;
   }
 }
+
+/* ===== 手机端（宽度 < 769px）字号与触控优化 ===== */
+@media (max-width: 768px) {
+  /* 小字号整体提升一档（0.5rem → 0.625rem，0.5625rem → 0.6875rem，0.625rem → 0.75rem） */
+  .text-\[0\.5rem\] { font-size: 0.625rem !important; }
+  .text-\[0\.5625rem\] { font-size: 0.6875rem !important; }
+  .text-\[0\.625rem\] { font-size: 0.75rem !important; }
+
+  /* 表单与输入控件触控目标 */
+  input, select, textarea { min-height: 44px; font-size: 16px !important; }
+}
