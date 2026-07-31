@@ -1,14 +1,8 @@
 import { useState, useEffect, useCallback, useRef, Suspense, lazy, type ComponentType } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Capacitor } from '@capacitor/core';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
-
-// 原生端高密度设备（手机，dpr >= 2）强制使用移动布局，
-// 避免部分设备 WebView 视口异常（innerWidth 被报告为桌面宽度）时误显示 PC 布局
-const IS_NATIVE_PHONE =
-  typeof Capacitor !== 'undefined' &&
-  Capacitor.isNativePlatform() &&
-  (window.devicePixelRatio || 1) >= 2;
+import { MobileTopNav, MobileBottomNav, FUNCTION_PATHS } from './MobileNav';
+import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 
 // 首页必须立即加载
 import { QiPanPage } from '@/ziwei/pages/QiPanPage';
@@ -20,7 +14,10 @@ const BaZiPage = lazy(() => import('@/bazi/pages/BaZiPage').then(m => ({ default
 const JiaQuPage = lazy(() => import('@/jiaqu/pages/JiaQuPage').then(m => ({ default: m.JiaQuPage })));
 const HehunPage = lazy(() => import('@/hehun/pages/HehunPage').then(m => ({ default: m.HehunPage })));
 const DownloadPage = lazy(() => import('@/shared/components/DownloadPage').then(m => ({ default: m.DownloadPage })));
+const HomePage = lazy(() => import('@/shared/pages/HomePage').then(m => ({ default: m.HomePage })));
+const AboutPage = lazy(() => import('@/shared/pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const MinePage = lazy(() => import('@/shared/pages/MinePage').then(m => ({ default: m.MinePage })));
+
 /** 路径 -> 页面组件（用 componentId 去重，同一组件不同路径共享实例） */
 const PAGE_MAP: Record<string, { componentId: string; Component: ComponentType }> = {
   '/':                { componentId: 'qipan',           Component: QiPanPage },
@@ -32,8 +29,12 @@ const PAGE_MAP: Record<string, { componentId: string; Component: ComponentType }
   '/jiaqu':           { componentId: 'jiaqu',           Component: JiaQuPage },
   '/hehun':           { componentId: 'hehun',           Component: HehunPage },
   '/download':        { componentId: 'download',        Component: DownloadPage },
+  '/about':           { componentId: 'about',           Component: AboutPage },
   '/mine':            { componentId: 'mine',            Component: MinePage },
 };
+
+/** 手机端首页（功能入口页）视图，不在 PAGE_MAP 中，单独注册 */
+const HOME_VIEW: { componentId: string; Component: ComponentType } = { componentId: 'home', Component: HomePage };
 
 function LazyFallback() {
   return <div className="h-40 flex items-center justify-center text-zw-text-tertiary text-sm">加载中…</div>;
@@ -43,14 +44,16 @@ function LazyFallback() {
  * KeepAlive 内容区：所有访问过的页面保持挂载，仅通过 display 切换可见性。
  * 这样切换导航再返回时，AI 解读、表单输入等状态全部保留。
  */
-function KeepAliveOutlet() {
+function KeepAliveOutlet({ isMobile }: { isMobile: boolean }) {
   const location = useLocation();
   const currentPath = location.pathname;
   // 用 componentId 去重，避免同一组件多个路径产生多实例
   const visitedIdsRef = useRef<Set<string>>(new Set());
   const [, forceUpdate] = useState(0);
 
-  const config = PAGE_MAP[currentPath];
+  // 手机端 '/' 显示功能入口首页；桌面端 '/' 保持排盘页
+  const isMobileHome = currentPath === '/' && isMobile;
+  const config = isMobileHome ? HOME_VIEW : PAGE_MAP[currentPath];
   const currentId = config?.componentId;
 
   // 首次或路径变化时，将当前 componentId 加入已访问集合
@@ -72,7 +75,9 @@ function KeepAliveOutlet() {
   return (
     <>
       {visitedIds.map(id => {
-        const entry = Object.values(PAGE_MAP).find(e => e.componentId === id);
+        const entry =
+          Object.values(PAGE_MAP).find(e => e.componentId === id) ??
+          (id === HOME_VIEW.componentId ? HOME_VIEW : undefined);
         if (!entry) return null;
         const { Component } = entry;
         const isActive = id === currentId;
@@ -110,7 +115,6 @@ const isValidTheme = (v: string): v is ThemeType => THEME_ORDER.includes(v as Th
 
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(IS_NATIVE_PHONE || window.innerWidth < 769);
   const [theme, setTheme] = useState<ThemeType>(() => {
     try {
@@ -118,6 +122,9 @@ export function AppShell() {
       return saved && isValidTheme(saved) ? saved : 'dark';
     } catch { return 'dark'; }
   });
+  const location = useLocation();
+  const navigate = useNavigate();
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -135,25 +142,32 @@ export function AppShell() {
     const handleResize = () => {
       const mobile = IS_NATIVE_PHONE || window.innerWidth < 769;
       setIsMobile(mobile);
-      if (!mobile) {
-        setMobileOpen(false);
-      }
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const handleToggle = useCallback(() => {
-    if (isMobile) {
-      setMobileOpen((v) => !v);
-    } else {
-      setCollapsed((v) => !v);
-    }
-  }, [isMobile]);
-
-  const handleCloseMobile = useCallback(() => {
-    setMobileOpen(false);
+    setCollapsed((v) => !v);
   }, []);
+
+  // 手机端左右滑动在顶部 6 个功能页之间切换
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
+    const idx = FUNCTION_PATHS.indexOf(location.pathname);
+    if (idx < 0) return;
+    if (dx < 0 && idx < FUNCTION_PATHS.length - 1) navigate(FUNCTION_PATHS[idx + 1]);
+    else if (dx > 0 && idx > 0) navigate(FUNCTION_PATHS[idx - 1]);
+  }, [location.pathname, navigate]);
 
   return (
     <div className="h-screen w-full flex overflow-hidden bg-zw-bg-primary text-zw-text-primary">
@@ -162,42 +176,16 @@ export function AppShell() {
         <Sidebar collapsed={collapsed} onToggle={handleToggle} isMobile={false} theme={theme} onToggleTheme={handleToggleTheme} />
       </div>
 
-      {/* 移动端侧边栏覆盖层 */}
-      {isMobile && (
-        <>
-          <div
-            className={`sidebar-overlay ${mobileOpen ? 'open' : ''}`}
-            onClick={handleCloseMobile}
-          />
-          <div
-            className={`fixed top-0 left-0 z-50 h-full transition-transform duration-300 ${
-              mobileOpen ? 'translate-x-0' : '-translate-x-full'
-            }`}
-          >
-            <Sidebar collapsed={false} onToggle={handleCloseMobile} isMobile={true} theme={theme} onToggleTheme={handleToggleTheme} />
-          </div>
-        </>
-      )}
-
-      <main className="flex-1 flex flex-col relative overflow-hidden min-w-0">
-        {/* 移动端汉堡菜单按钮 */}
-        {isMobile && (
-          <div className="flex items-center h-10 px-2 border-b border-zw-border bg-zw-bg-secondary shrink-0">
-            <button
-              onClick={handleToggle}
-              className="p-1.5 rounded-md text-zw-text-secondary hover:bg-zw-bg-tertiary hover:text-zw-text-primary transition-colors"
-              aria-label="打开菜单"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <span className="ml-2 text-sm font-semibold text-zw-gold">盛世天机</span>
-          </div>
-        )}
+      <main
+        className="flex-1 flex flex-col relative overflow-hidden min-w-0"
+        onTouchStart={isMobile ? handleTouchStart : undefined}
+        onTouchEnd={isMobile ? handleTouchEnd : undefined}
+      >
+        {isMobile && <MobileTopNav />}
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-3 app-shell-main">
-          <KeepAliveOutlet />
+          <KeepAliveOutlet isMobile={isMobile} />
         </div>
+        {isMobile && <MobileBottomNav />}
       </main>
     </div>
   );
