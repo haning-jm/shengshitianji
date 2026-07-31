@@ -42,6 +42,12 @@ npm run build:android
 npm run dev:pc
 ```
 
+## 文档
+
+- [API 对接文档](docs/api-integration.md) - `/interpret` 协议、各功能 payload 结构、自建后端指南
+- [构建与部署指南](docs/build-deploy.md) - Web / Android / Windows 桌面版三端打包与部署
+- [用户使用说明](docs/user-guide.md) - 六大功能操作指南
+
 ## 架构说明
 
 ### 前端与服务端协作

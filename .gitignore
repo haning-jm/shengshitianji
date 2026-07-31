@@ -32,6 +32,6 @@ Thumbs.db
 *.keystore
 *.jks
 
-# 内部文档
-docs/
+# 内部文档（apps/client/docs 为历史遗留）
+apps/client/docs/
 .superpowers/
