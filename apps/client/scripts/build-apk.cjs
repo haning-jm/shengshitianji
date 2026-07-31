@@ -102,6 +102,7 @@ if (config.skipBump) {
   console.log('\n=== 2/7 统一递增版本号（三端同版本）===');
 
   const pkg = JSON.parse(fs.readFileSync(PKG_PATH, 'utf8'));
+  const oldVersion = pkg.version;
   const [major, minor, patch] = pkg.version.split('.').map(Number);
 
   if (isNaN(major) || isNaN(minor) || isNaN(patch)) {
@@ -119,9 +120,9 @@ if (config.skipBump) {
   const versionCode = newMajor * 10000 + newMinor * 100 + newPatch;
 
   // 同步三端版本号（client / 仓库根 / pc），保证任何入口打包后版本一致
-  const REPO_PKG_PATH = path.join(ROOT, '..', 'package.json');
-  const PC_PKG_PATH = path.join(ROOT, '..', 'pc', 'package.json');
-  const TAURI_CONF_PATH = path.join(ROOT, '..', 'pc', 'src-tauri', 'tauri.conf.json');
+  const REPO_PKG_PATH = path.join(ROOT, '..', '..', 'package.json');
+  const PC_PKG_PATH = path.join(ROOT, '..', '..', 'apps', 'pc', 'package.json');
+  const TAURI_CONF_PATH = path.join(ROOT, '..', '..', 'apps', 'pc', 'src-tauri', 'tauri.conf.json');
 
   pkg.version = newVersion;
   fs.writeFileSync(PKG_PATH, JSON.stringify(pkg, null, 2) + '\n');

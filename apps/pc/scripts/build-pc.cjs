@@ -91,7 +91,7 @@ function main() {
     log('3/7', '统一递增版本号（三端同版本）...');
     // 以 client 版本为基准统一递增，同步所有端的版本文件，保证任何入口打包后版本一致
     const CLIENT_PKG = path.join(ROOT, '..', 'client', 'package.json');
-    const REPO_PKG = path.join(ROOT, '..', 'package.json');
+    const REPO_PKG = path.join(ROOT, '..', '..', 'package.json');
     const CLIENT_GRADLE = path.join(ROOT, '..', 'client', 'android', 'app', 'build.gradle');
 
     const clientPkg = JSON.parse(fs.readFileSync(CLIENT_PKG, 'utf-8'));
