@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
 
 use tauri_plugin_dialog::DialogExt;
 use base64::Engine;
@@ -10,27 +9,11 @@ pub fn get_app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
-#[tauri::command]
-pub fn get_data_dir(app: AppHandle) -> Result<String, String> {
-    crate::config::effective_data_dir(&app)
-        .map(|p| p.to_string_lossy().to_string())
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub async fn pick_directory(app: AppHandle, title: Option<String>) -> Result<Option<String>, String> {
-    let mut builder = app.dialog().file();
-    if let Some(t) = title {
-        builder = builder.set_title(t);
-    }
-    Ok(builder.blocking_pick_folder().map(|p| p.to_string()))
-}
-
 /// 弹出系统保存对话框，将文本内容写入用户选择的路径（用于导出 JSON）。
 /// 返回保存路径；用户取消返回 None。
 #[tauri::command]
 pub async fn save_chart_file(
-    app: AppHandle,
+    app: tauri::AppHandle,
     content: String,
     default_name: String,
 ) -> Result<Option<String>, String> {
@@ -54,7 +37,7 @@ pub async fn save_chart_file(
 /// base64_data 不含 data: 前缀。
 #[tauri::command]
 pub async fn save_image_file(
-    app: AppHandle,
+    app: tauri::AppHandle,
     base64_data: String,
     default_name: String,
 ) -> Result<Option<String>, String> {
@@ -75,231 +58,6 @@ pub async fn save_image_file(
         }
         None => Ok(None),
     }
-}
-
-// ─── 收藏（favorites）命令 ───────────────────────────────────
-
-#[tauri::command]
-pub async fn list_favorites(
-    state: tauri::State<'_, crate::db::DbState>,
-) -> Result<Vec<crate::db::FavoriteRecord>, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, crate::db::list_favorites)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn add_favorite(
-    state: tauri::State<'_, crate::db::DbState>,
-    name: Option<String>,
-    birth_info: String,
-    chart: String,
-    note: Option<String>,
-) -> Result<i64, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::add_favorite(conn, name, birth_info, chart, note)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn remove_favorite(
-    state: tauri::State<'_, crate::db::DbState>,
-    id: i64,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| crate::db::remove_favorite(conn, id))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn is_favorited(
-    state: tauri::State<'_, crate::db::DbState>,
-    birth_info: String,
-) -> Result<bool, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| crate::db::is_favorited(conn, &birth_info))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-// ─── AI 缓存（ai_cache）命令 ─────────────────────────────────
-
-#[tauri::command]
-pub async fn get_ai_cache(
-    state: tauri::State<'_, crate::db::DbState>,
-    cache_key: String,
-) -> Result<Option<String>, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| crate::db::get_ai_cache(conn, &cache_key))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn set_ai_cache(
-    state: tauri::State<'_, crate::db::DbState>,
-    cache_key: String,
-    prompt: String,
-    response: String,
-    model: Option<String>,
-) -> Result<(), String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::set_ai_cache(conn, cache_key, prompt, response, model)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn clear_ai_cache(
-    state: tauri::State<'_, crate::db::DbState>,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, crate::db::clear_ai_cache)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-// ─── 历史记录（history）命令 ─────────────────────────────────
-
-#[tauri::command]
-pub async fn list_history(
-    state: tauri::State<'_, crate::db::DbState>,
-    limit: Option<i64>,
-) -> Result<Vec<crate::db::HistoryRecord>, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::list_history_records(conn, limit.unwrap_or(50))
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn add_history(
-    state: tauri::State<'_, crate::db::DbState>,
-    name: Option<String>,
-    year: String,
-    month: String,
-    day: String,
-    hour: String,
-    gender: String,
-    chart: Option<String>,
-) -> Result<i64, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::add_history_record(conn, name, year, month, day, hour, gender, chart)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn remove_history(
-    state: tauri::State<'_, crate::db::DbState>,
-    profile_id: i64,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::remove_history_record(conn, profile_id)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn clear_history(
-    state: tauri::State<'_, crate::db::DbState>,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, crate::db::clear_history_records)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-// ─── 嫁娶择日存档（jiaqu_records）命令 ────────────────────────
-
-#[tauri::command]
-pub async fn list_jiaqu_records(
-    state: tauri::State<'_, crate::db::DbState>,
-) -> Result<Vec<crate::db::JiaquRecord>, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, crate::db::list_jiaqu_records)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn add_jiaqu_record(
-    state: tauri::State<'_, crate::db::DbState>,
-    name: Option<String>,
-    input: String,
-    result: String,
-    note: Option<String>,
-) -> Result<i64, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::add_jiaqu_record(conn, name, input, result, note)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn remove_jiaqu_record(
-    state: tauri::State<'_, crate::db::DbState>,
-    id: i64,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| crate::db::remove_jiaqu_record(conn, id))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn clear_jiaqu_records(
-    state: tauri::State<'_, crate::db::DbState>,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, crate::db::clear_jiaqu_records)
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }
 
 // ─── HTTP 代理（绕过 WebView2 网络限制） ──────────────
@@ -508,50 +266,4 @@ pub async fn http_fetch_stream(
     });
 
     Ok(())
-}
-
-// ─── 合婚存档（hehun_records）命令 ────────────────────────
-
-#[tauri::command]
-pub async fn list_hehun_records(
-    state: tauri::State<'_, crate::db::DbState>,
-) -> Result<Vec<crate::db::HehunRecord>, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, crate::db::list_hehun_records)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn add_hehun_record(
-    state: tauri::State<'_, crate::db::DbState>,
-    name: Option<String>,
-    r#type: String,
-    input: String,
-    result: String,
-    note: Option<String>,
-) -> Result<i64, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| {
-            crate::db::add_hehun_record(conn, name, r#type, input, result, note)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn remove_hehun_record(
-    state: tauri::State<'_, crate::db::DbState>,
-    id: i64,
-) -> Result<usize, String> {
-    let state = state.inner().clone();
-    tokio::task::spawn_blocking(move || {
-        crate::db::with_conn(&state, |conn| crate::db::remove_hehun_record(conn, id))
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }

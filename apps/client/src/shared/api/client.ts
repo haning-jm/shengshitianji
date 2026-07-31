@@ -1,5 +1,7 @@
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || '';
 
+import { isTauri } from '@/shared/platform/platform';
+
 export interface ApiError extends Error {
   status: number;
   detail?: string;
@@ -54,11 +56,27 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const url = `${API_BASE_URL}${path}`;
   let response: Response;
   try {
-    response = await fetch(url, {
-      ...rest,
-      headers,
-      signal: timeoutController.signal,
-    });
+    if (isTauri()) {
+      // 桌面端：WebView2 fetch 可能受网络限制，改走 Rust reqwest 代理
+      const { tauriFetch } = await import('@/shared/platform/tauri');
+      const res = await tauriFetch(url, {
+        method: (rest.method as string) || 'GET',
+        headers,
+        body: typeof rest.body === 'string' ? rest.body : undefined,
+        timeoutMs,
+      });
+      response = new Response(new Blob([res.body]), {
+        status: res.status,
+        statusText: '',
+        headers: new Headers(res.headers),
+      });
+    } else {
+      response = await fetch(url, {
+        ...rest,
+        headers,
+        signal: timeoutController.signal,
+      });
+    }
   } catch (e) {
     // 外部 signal 主动取消时抛 AbortError，让调用方识别
     if (externalAborted || (externalSignal?.aborted)) {

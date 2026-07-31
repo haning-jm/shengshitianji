@@ -33,8 +33,10 @@ dist-ssr
 
 # Data
 /data/
-/samples/
 *.db
+
+# 旧版 PC 源码备份（供功能迁移参考，迁移完成后删除）
+src-legacy/
 
 # Brainstorm companion
 .superpowers/

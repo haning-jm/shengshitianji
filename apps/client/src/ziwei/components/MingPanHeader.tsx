@@ -2,12 +2,14 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useChartStore, type HistoryItem } from '@/ziwei/store/chartStore';
 import { BRANCHES } from '@/ziwei/core/constants';
-import { formatTraditionalLunarDate } from '@/shared/utils/ziwei-share';
+import { formatTraditionalLunarDate, birthInfoKey } from '@/shared/utils/ziwei-share';
 import { toast } from '@/shared/components/toast';
 import { HistoryModal } from '@/shared/components/HistoryModal';
 import { SettingsModal } from '@/shared/components/SettingsModal';
-import { LockIcon, UnlockIcon, SettingsIcon, ClockIcon, RefreshIcon, DownloadIcon, UploadIcon } from '@/ziwei/components/icons';
+import { LockIcon, UnlockIcon, SettingsIcon, ClockIcon, RefreshIcon, DownloadIcon, UploadIcon, StarIcon, Share2Icon } from '@/ziwei/components/icons';
 import type { School } from '@/ziwei/core/school-config';
+import { useFavoriteStore } from '@/shared/store/favoriteStore';
+import { saveTextFile } from '@/shared/platform/fs';
 
 const SCHOOL_OPTIONS: { value: School; label: string }[] = [
   { value: 'nihaixia', label: '倪海厦（北派）' },
@@ -17,12 +19,30 @@ const SCHOOL_OPTIONS: { value: School; label: string }[] = [
 
 const ZODIAC = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
 
+/** 比较收藏项的birthInfo与当前命盘的birthInfo是否匹配（兼容旧版含calendarType的key） */
+function matchesFav(favBirthInfo: string, info: { year: number; month: number; day: number; hour: number; gender: string }): boolean {
+  // 优先字符串完全匹配（新版数据）
+  if (favBirthInfo === birthInfoKey(info)) return true;
+  // 兼容旧版：解析JSON后比较5个核心字段
+  try {
+    const parsed = JSON.parse(favBirthInfo);
+    return parsed.year === info.year
+      && parsed.month === info.month
+      && parsed.day === info.day
+      && parsed.hour === info.hour
+      && parsed.gender === info.gender;
+  } catch {
+    return false;
+  }
+}
+
 export interface MingPanHeaderProps {
   locked?: boolean;
   onLockToggle?: () => void;
+  onShare?: () => void;
 }
 
-export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderProps) {
+export function MingPanHeader({ locked = false, onLockToggle, onShare }: MingPanHeaderProps) {
   const navigate = useNavigate();
   const {
     chart,
@@ -39,12 +59,27 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
   const [showHistory, setShowHistory] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { favorites, addFavorite, removeFavorite } = useFavoriteStore();
 
   if (!chart) return null;
 
   const info = chart.birthInfo;
   const genderText = info.gender === 'male' ? '男' : '女';
   const hourBranch = BRANCHES[info.hour] ?? '';
+  const isFav = favorites.some((f) => matchesFav(f.birthInfo, info));
+
+  const handleFavorite = () => {
+    try {
+      if (isFav) {
+        const fav = favorites.find((f) => matchesFav(f.birthInfo, info));
+        if (fav) removeFavorite(fav.id);
+      } else {
+        addFavorite(chart);
+      }
+    } catch (err) {
+      toast('收藏操作失败：' + (err instanceof Error ? err.message : String(err)), 'error');
+    }
+  };
 
   const dateText = info.calendarType === 'lunar' && info.lunarDate
     ? `农历 ${info.lunarDate.year}年 ${formatTraditionalLunarDate(info.lunarDate.month, info.lunarDate.day)}（公历 ${info.year}-${info.month}-${info.day}）`
@@ -77,7 +112,7 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
     toast('保存成功', 'success');
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     const json = exportChartToJson();
     if (!json) {
       toast('导出失败：无命盘数据', 'error');
@@ -86,16 +121,8 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
     const name = info.name || '未命名';
     const dateStr = `${info.year}${String(info.month).padStart(2, '0')}${String(info.day).padStart(2, '0')}`;
     const defaultName = `紫微命盘_${name}_${dateStr}.json`;
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = defaultName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('已导出', 'success');
+    const saved = await saveTextFile(defaultName, json);
+    if (saved) toast('已导出', 'success');
   };
 
   const handleImportClick = () => {
@@ -155,6 +182,20 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
           <button onClick={handleSave} disabled={locked} className={btnClass}>
             保存
           </button>
+          <button
+            onClick={handleFavorite}
+            disabled={locked}
+            title={isFav ? '取消收藏' : '收藏命盘'}
+            className={[
+              'flex items-center gap-1 px-2 py-1 rounded-md text-[0.6875rem] font-medium border transition-colors disabled:opacity-50',
+              isFav
+                ? 'border-zw-gold/60 bg-zw-gold/20 text-zw-gold'
+                : 'border-zw-border bg-zw-bg-primary text-zw-text-secondary hover:text-zw-gold hover:border-zw-gold/40',
+            ].join(' ')}
+          >
+            <StarIcon className="w-3 h-3" />
+            {isFav ? '已收藏' : '收藏'}
+          </button>
           <button onClick={handleReset} disabled={locked} className={btnClass}>
             <RefreshIcon className="w-3 h-3" />
             重起
@@ -191,6 +232,15 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
             onChange={handleImportFile}
             className="hidden"
           />
+          {onShare && (
+            <button
+              onClick={onShare}
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[0.6875rem] font-medium border border-zw-gold/40 bg-zw-gold/10 text-zw-gold hover:bg-zw-gold/20 transition-colors"
+            >
+              <Share2Icon className="w-3 h-3" />
+              分享
+            </button>
+          )}
         </div>
       </div>
 

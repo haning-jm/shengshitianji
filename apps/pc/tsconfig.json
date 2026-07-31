@@ -1,63 +1,40 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
-    "useDefineForClassFields": true,
+    "target": "es2023",
     "lib": [
-      "ES2020",
-      "DOM",
-      "DOM.Iterable"
+      "ES2023",
+      "DOM"
     ],
-    "module": "ESNext",
+    "module": "esnext",
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "allowArbitraryExtensions": true,
     "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".",
     "paths": {
       "@/*": [
-        "src/*"
-      ],
-      "@/types/*": [
-        "src/types/*"
-      ],
-      "@/lib/ziwei/*": [
-        "src/core/ziwei/*"
-      ],
-      "@/components/*": [
-        "src/components/*"
-      ],
-      "@ziwei/*": [
-        "src/core/ziwei/*"
-      ],
-      "@classics/*": [
-        "src/core/classics/*"
-      ],
-      "@seo/*": [
-        "src/core/seo/*"
-      ],
-      "@nihai/*": [
-        "src/core/nihai/*"
+        "../client/src/*"
       ]
-    }
+    },
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
   },
   "include": [
-    "src"
+    "../client/src",
+    "vite.config.ts"
   ],
   "exclude": [
-    "src/**/*.test.ts",
-    "src/**/*.spec.ts",
-    "src/**/__tests__/**"
-  ],
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    }
+    "src",
+    "src-legacy",
+    "dist"
   ]
 }

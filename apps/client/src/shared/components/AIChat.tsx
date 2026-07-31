@@ -4,6 +4,8 @@ import { AiContent } from '@/shared/components/AiContent';
 import { PayModal } from '@/shared/components/PayModal';
 import { RegisterModal } from '@/shared/components/RegisterModal';
 import { UserQuestionInput } from '@/shared/components/UserQuestionInput';
+import { ModelConfigModal } from '@/shared/components/ModelConfigModal';
+import { useAIStore } from '@/shared/store/aiStore';
 import { isRegistered } from '@/shared/api/auth';
 
 /** 客户端发送给服务端的结构化数据（不含任何提示词内容） */
@@ -54,7 +56,14 @@ export function AIChat({
   const [question, setQuestion] = useState('');
   const [error, setError] = useState('');
   const [showRegister, setShowRegister] = useState(false);
+  const [showModelConfig, setShowModelConfig] = useState(false);
   const prevLoadingRef = useRef(false);
+
+  // 本地模型配置：props 传入的 providerId/modelId 优先，其次使用用户配置的激活模型
+  const { getActiveModel } = useAIStore();
+  const activeModel = getActiveModel();
+  const effectiveProviderId = providerId ?? activeModel?.providerId;
+  const effectiveModelId = modelId ?? activeModel?.model;
 
   useEffect(() => {
     reset();
@@ -87,11 +96,11 @@ export function AIChat({
         return;
       }
       setQuestion('');
-      interpret(interpretType, data.payload, data.question, { providerId, modelId });
+      interpret(interpretType, data.payload, data.question, { providerId: effectiveProviderId, modelId: effectiveModelId });
     } catch (e) {
       setError(e instanceof Error ? e.message : '发送失败');
     }
-  }, [dataReady, question, buildPayload, interpret, interpretType, providerId, modelId]);
+  }, [dataReady, question, buildPayload, interpret, interpretType, effectiveProviderId, effectiveModelId]);
 
   const showWaiting = loading && !hasChunkRef.current;
 
@@ -106,18 +115,28 @@ export function AIChat({
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-1">
-            {showWaiting && (
-              <div className="flex items-center gap-2 text-xs text-zw-text-tertiary py-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-zw-accent animate-pulse" />
-                正在综合分析您的问题...
-              </div>
-            )}
-            {interpretation ? (
-              <AiContent text={interpretation} />
-            ) : (
-              !showWaiting && placeholder
-            )}
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            <button
+              onClick={() => setShowModelConfig(true)}
+              title="配置 AI 模型"
+              className="absolute top-0 right-0 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] text-zw-text-tertiary border border-zw-border bg-zw-bg-primary hover:text-zw-gold hover:border-zw-gold/40 transition-colors"
+            >
+              模型
+              {activeModel && <span className="w-1.5 h-1.5 rounded-full bg-zw-gold" />}
+            </button>
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-1">
+              {showWaiting && (
+                <div className="flex items-center gap-2 text-xs text-zw-text-tertiary py-2">
+                  <span className="inline-block w-2 h-2 rounded-full bg-zw-accent animate-pulse" />
+                  正在综合分析您的问题...
+                </div>
+              )}
+              {interpretation ? (
+                <AiContent text={interpretation} />
+              ) : (
+                !showWaiting && placeholder
+              )}
+            </div>
           </div>
 
           {error && (
@@ -149,12 +168,16 @@ export function AIChat({
                 const data = buildPayload(question);
                 if (data) {
                   setQuestion('');
-                  interpret(interpretType, data.payload, data.question, { providerId, modelId });
+                  interpret(interpretType, data.payload, data.question, { providerId: effectiveProviderId, modelId: effectiveModelId });
                 }
               } catch { /* ignore */ }
             }, 100);
           }}
         />
+      )}
+
+      {showModelConfig && (
+        <ModelConfigModal onClose={() => setShowModelConfig(false)} />
       )}
     </div>
   );
