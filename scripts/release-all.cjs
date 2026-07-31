@@ -24,6 +24,7 @@ const CLIENT_PKG = path.join(CLIENT, 'package.json');
 const PC_PKG = path.join(PC, 'package.json');
 const TAURI_CONF = path.join(PC, 'src-tauri', 'tauri.conf.json');
 const GRADLE = path.join(CLIENT, 'android', 'app', 'build.gradle');
+const RELEASE_DIR = path.join(REPO, 'release');
 
 // ── 解析命令行参数 ──────────────────────────────────────────────
 const args = process.argv.slice(2);
@@ -59,18 +60,18 @@ function bump(v) {
 // ── 主流程 ──────────────────────────────────────────────────────
 function main() {
   // 1. 前置检查
-  log('1/6', '检查构建环境...');
+  log('1/7', '检查构建环境...');
   try { run('node --version'); } catch { console.error('错误：未找到 Node.js'); process.exit(1); }
   try { run('rustc --version'); } catch { console.error('错误：未找到 Rust'); process.exit(1); }
 
   // 2. 统一递增版本号（三端同版本）
   let ver;
   if (config.skipBump) {
-    log('2/6', '跳过版本号递增');
+    log('2/7', '跳过版本号递增');
     ver = JSON.parse(fs.readFileSync(CLIENT_PKG, 'utf-8')).version;
     console.log(`  当前版本 ${ver}`);
   } else {
-    log('2/6', '统一递增版本号（三端同版本）...');
+    log('2/7', '统一递增版本号（三端同版本）...');
     const repoPkg = JSON.parse(fs.readFileSync(REPO_PKG, 'utf-8'));
     const clientPkg = JSON.parse(fs.readFileSync(CLIENT_PKG, 'utf-8'));
     const pcPkg = JSON.parse(fs.readFileSync(PC_PKG, 'utf-8'));
@@ -101,23 +102,65 @@ function main() {
   }
 
   // 3. Web 端
-  log('3/6', '打包 Web 端...');
+  log('3/7', '打包 Web 端...');
   run('node apps/client/scripts/build-web.cjs --skip-bump');
 
   // 4. Android 端
-  log('4/6', '打包 Android 端...');
+  log('4/7', '打包 Android 端...');
   run('node apps/client/scripts/build-apk.cjs --skip-bump');
 
   // 5. PC 端
-  log('5/6', '打包 PC 端...');
+  log('5/7', '打包 PC 端...');
   run('node apps/pc/scripts/build-pc.cjs --skip-bump');
 
-  // 6. 汇总产物
-  log('6/6', `三端打包完成（v${ver}），产物：`);
-  console.log('  ├─ Web:    apps/client/dist/');
-  console.log('  ├─ Android: apps/client/apk/盛世天机-v' + ver + '.apk');
-  console.log('  ├─ PC portable:  apps/pc/release/portable/');
-  console.log('  └─ PC installer: apps/pc/release/installer/');
+  // 6. 收集三端产物到根目录 release/（分类管理）
+  log('6/7', '收集产物到根目录 release/ ...');
+
+  // Web → release/web/
+  const webSrc = path.join(CLIENT, 'dist');
+  if (fs.existsSync(webSrc)) {
+    fs.mkdirSync(path.join(RELEASE_DIR, 'web'), { recursive: true });
+    fs.cpSync(webSrc, path.join(RELEASE_DIR, 'web'), { recursive: true });
+    console.log('  ✓ [web]     → release/web/');
+  } else {
+    console.log('  ✗ [web]     未找到 dist/');
+  }
+
+  // Android → release/android/
+  const apkSrc = path.join(CLIENT, 'apk');
+  if (fs.existsSync(apkSrc)) {
+    fs.mkdirSync(path.join(RELEASE_DIR, 'android'), { recursive: true });
+    for (const f of fs.readdirSync(apkSrc)) {
+      if (f.endsWith('.apk')) {
+        fs.copyFileSync(path.join(apkSrc, f), path.join(RELEASE_DIR, 'android', f));
+        console.log(`  ✓ [android] → release/android/${f}`);
+      }
+    }
+  } else {
+    console.log('  ✗ [android] 未找到 apk/');
+  }
+
+  // PC → release/pc/{portable,installer}/
+  const pcRelease = path.join(PC, 'release');
+  for (const sub of ['portable', 'installer']) {
+    const src = path.join(pcRelease, sub);
+    if (fs.existsSync(src)) {
+      fs.mkdirSync(path.join(RELEASE_DIR, 'pc', sub), { recursive: true });
+      fs.cpSync(src, path.join(RELEASE_DIR, 'pc', sub), { recursive: true });
+      console.log(`  ✓ [pc]      → release/pc/${sub}/`);
+    } else {
+      console.log(`  ✗ [pc]     未找到 release/${sub}/`);
+    }
+  }
+
+  // 7. 汇总产物
+  log('7/7', `三端打包完成（v${ver}），统一产物目录：`);
+  console.log('  release/');
+  console.log('  ├─ web/       （Web 站点文件）');
+  console.log('  ├─ android/   （APK 安装包）');
+  console.log('  └─ pc/');
+  console.log('     ├─ portable/   （免安装版 exe）');
+  console.log('     └─ installer/  （安装包 exe）');
   console.log('\n========================================');
   console.log('  三端一键打包完成！');
   console.log('========================================\n');
