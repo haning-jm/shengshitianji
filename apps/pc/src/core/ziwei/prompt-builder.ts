@@ -329,7 +329,7 @@ function buildSihuaTable(chart: ZiweiChart): string {
   if (!currentLocations.length) return '';
 
   const parts: string[] = [
-    `【四化表·输出前必须逐条复述并分析】`,
+    `【四化表】`,
     `${title}（${stemLabel}）：`,
     ...currentLocations.map((x) => `  - ${x}`),
   ];
@@ -385,7 +385,7 @@ function buildFocusPalaceSummary(chart: ZiweiChart, palaceName: string): string 
     `本宫：${palaceName}(${STEMS[palace.stem]}${BRANCHES[palace.branch]}宫) — ${listStars(palace)}`,
   ];
   if (isYunxian) {
-    lines.push(`注意：以上为【${vLabel}】的${palaceName}星曜。回答时必须同时参考上方"=== 本命原局·十二宫星曜 ==="中本命原局${palaceName}的星曜（一生根基），与本宫叠加综合分析。`);
+    lines.push(`注：以上为【${vLabel}】的${palaceName}星曜；上方"=== 本命原局·十二宫星曜 ==="段为本命原局${palaceName}星曜（一生根基）。`);
   }
 
   if (opposite) {
