@@ -71,6 +71,10 @@ AI 解读统一走 `/interpret` 流式接口：
 | 八字合婚 | 传统合婚三关判级（年命/夫妻宫/配偶星）、AI 润色解读 |
 | 嫁娶择日 | 传统嫁娶择日规则、行嫁月份速查 |
 
+## 第三方开源声明
+
+本项目使用的主要开源库及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 ## 许可
 
 详见 LICENSE 文件。
