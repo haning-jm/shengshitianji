@@ -7,7 +7,6 @@ import TimeNav from '@/ziwei/components/TimeNav';
 import ChartBoard from '@/ziwei/components/ChartBoard';
 import { MingPanHeader } from '@/ziwei/components/MingPanHeader';
 import { MingPanTabs } from '@/ziwei/components/MingPanTabs';
-import { ShareModal } from '@/ziwei/components/ShareModal';
 
 const MINGPAN_LOCK_KEY = 'ziwei-mingpan-locked';
 const MINGPAN_STATE_KEY = 'ziwei-mingpan-state-locked';
@@ -33,7 +32,6 @@ export function MingPanPage() {
 
   const [selectedPalace, setSelectedPalace] = useState<Palace | null>(null);
   const [selectedStar, setSelectedStar] = useState<{ star: Star; palace: Palace } | null>(null);
-  const [showShare, setShowShare] = useState(false);
   const [locked, setLocked] = useState(() => {
     try { return localStorage.getItem(MINGPAN_LOCK_KEY) === 'true'; } catch { return false; }
   });
@@ -103,7 +101,10 @@ export function MingPanPage() {
     if (chart) {
       setDaXianIndex(chart.currentDaXianIndex);
     }
-  }, [chart?.currentDaXianIndex]);
+    // 依赖整个 chart 而非 chart.currentDaXianIndex：两个不同命盘可能 currentDaXianIndex
+    // 相同（如同岁数），仅依赖索引时切换命盘不会触发重置，残留上一命盘的大限选中值。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chart]);
 
   useEffect(() => {
     if (chart && !error) {
@@ -154,7 +155,7 @@ export function MingPanPage() {
 
   return (
     <div className="h-full flex flex-col gap-2">
-      <MingPanHeader locked={locked} onLockToggle={() => setLocked((v) => !v)} onShare={() => setShowShare(true)} />
+      <MingPanHeader locked={locked} onLockToggle={() => setLocked((v) => !v)} />
 
       <div className="flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-y-auto lg:overflow-hidden">
         <div className="w-full lg:w-1/2 min-w-0 lg:overflow-y-auto space-y-2 lg:pr-1 shrink-0">
@@ -199,7 +200,7 @@ export function MingPanPage() {
             </span>
           </div>
         </div>
-        <div className="w-full lg:w-1/2 min-w-0 shrink-0">
+        <div className="w-full lg:w-1/2 min-w-0 shrink-0 lg:min-h-0">
           <MingPanTabs
             chart={displayChart}
             selectedPalace={selectedPalace}
@@ -207,8 +208,6 @@ export function MingPanPage() {
           />
         </div>
       </div>
-
-      <ShareModal open={showShare} onClose={() => setShowShare(false)} chart={chart} />
     </div>
   );
 }

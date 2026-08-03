@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 import type { SixMemberInfo } from '@/shared/hexagram/core';
 import type { GodEvilResult } from '@/shared/hexagram/types';
 
@@ -70,17 +71,17 @@ export function DiagramRow({
       )}
       onClick={handleClick}
     >
-      <div className={clsx(
-        'grid gap-1 px-1 py-0.5 h-full items-center',
-        showNayin ? 'grid-cols-6' : 'grid-cols-5'
-      )}>
+      <div
+        className={clsx('grid gap-5 px-1 h-full items-center', IS_NATIVE_PHONE ? 'py-0.5' : 'py-1.5')}
+        style={{ gridTemplateColumns: IS_NATIVE_PHONE ? (showNayin ? 'auto auto auto auto auto auto 1fr' : 'auto auto auto auto auto 1fr') : (showNayin ? 'repeat(6, minmax(0, 1fr)) auto' : 'repeat(5, minmax(0, 1fr)) auto') }}
+      >
         {/* 六神 */}
-        <div className="text-zw-text-tertiary truncate">
+        <div className={clsx('text-zw-text-tertiary', IS_NATIVE_PHONE && 'truncate')}>
           {showSixGod && sixGod}
         </div>
 
         {/* 六亲 */}
-        <div className={clsx('truncate', isYongShen && 'font-bold')} style={{ color: getRelationColor(sixMember?.sixMember.name) }}>
+        <div className={clsx(IS_NATIVE_PHONE && 'truncate', isYongShen && 'font-bold')} style={{ color: getRelationColor(sixMember?.sixMember.name) }}>
           {showSixMember && (
             <>
               {sixMember?.sixMember.name}
@@ -90,30 +91,68 @@ export function DiagramRow({
         </div>
 
         {/* 干支 */}
-        <div className="text-center truncate">
+        <div className={clsx('text-center', IS_NATIVE_PHONE && 'truncate')}>
           {sixMember && `${sixMember.heavenStem.name}${sixMember.earthBranch.name}`}
         </div>
 
         {/* 纳音 - 仅勾选时显示 */}
         {showNayin && (
-          <div className="text-center text-[0.5rem] text-zw-text-tertiary truncate">
+          <div className={clsx('text-center text-[0.5rem] text-zw-text-tertiary', IS_NATIVE_PHONE && 'truncate')}>
             {nayin || ''}
           </div>
         )}
 
-        {/* 爻符号 + 世应 */}
-        <div className="text-center font-bold truncate">
-          {isWorld && <span className="text-zw-gold mr-0.5">世</span>}
-          {isResponse && <span className="text-zw-gold mr-0.5">应</span>}
-          <span className={sym.yang ? 'text-zw-text-primary' : 'text-zw-text-secondary'}>
-            {sym.yang ? '——' : '--'}
-          </span>
-          {sym.label && <span className="text-zw-accent ml-0.5">{sym.label}</span>}
+        {/* 世应 */}
+        <div className="text-center text-[0.5625rem] font-bold text-zw-gold shrink-0">
+          {isWorld && '世'}
+          {isResponse && '应'}
         </div>
 
+        {/* 爻符号：PC/网页端用 CSS 画线避免字符 baseline 不齐；Android 保持原字符渲染 */}
+        {IS_NATIVE_PHONE ? (
+          <div className="flex items-center justify-center font-mono text-[0.625rem] leading-tight">
+            <span className={clsx('inline-block w-10 text-center', sym.yang ? 'text-zw-text-primary' : 'text-zw-text-secondary')}>
+              {sym.yang ? '━━' : '━ ━'}
+              {sym.label && <span className="text-zw-accent ml-0.5">{sym.label}</span>}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <span className={clsx('inline-flex items-center gap-0.5', sym.yang ? 'text-zw-text-primary' : 'text-zw-text-secondary')}>
+              {sym.yang ? (
+                <span className="block w-8 h-[2px] rounded-full bg-current" />
+              ) : (
+                <span className="inline-flex gap-[3px]">
+                  <span className="block w-3 h-[2px] rounded-full bg-current" />
+                  <span className="block w-3 h-[2px] rounded-full bg-current" />
+                </span>
+              )}
+              {sym.label && (
+                <span className="text-zw-accent text-[0.5625rem] leading-none">{sym.label}</span>
+              )}
+            </span>
+          </div>
+        )}
+
         {/* 神煞 */}
-        <div className="text-right text-[0.5rem] text-zw-text-tertiary leading-tight break-all">
-          {showGodEvil && godEvils && godEvils.length > 0 && godEvils.map(g => g.name).join('·')}
+        <div className="text-right text-[0.5rem] leading-tight whitespace-nowrap">
+          {showGodEvil && godEvils && godEvils.length > 0 && (
+            <>
+              {godEvils.map((g, i) => (
+                <span
+                  key={i}
+                  className={clsx(
+                    'inline-block',
+                    g.nature === 'good' && 'text-zw-success',
+                    g.nature === 'bad' && 'text-zw-danger',
+                    g.nature === 'neutral' && 'text-zw-warning'
+                  )}
+                >
+                  {g.name}{i < godEvils.length - 1 && <span className="text-zw-text-tertiary">·</span>}
+                </span>
+              ))}
+            </>
+          )}
         </div>
       </div>
 

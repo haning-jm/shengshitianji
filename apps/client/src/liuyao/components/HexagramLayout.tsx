@@ -98,11 +98,6 @@ export function HexagramLayout({ isExample }: { isExample?: boolean }) {
         lunarInfo.monthBranch,
         lunarInfo.dayBranch,
         lunarInfo.year.charAt(1),
-        lunarInfo.time.charAt(1),
-        (() => {
-          const raw = changedDiagram ? hexagramCore.getEachOther(changedDiagram) : null;
-          return raw ? raw.each : 0;
-        })(),
         lunarInfo.day.charAt(0)
       )
     : undefined;
@@ -138,7 +133,7 @@ export function HexagramLayout({ isExample }: { isExample?: boolean }) {
         )}
       </div>
 
-      <div className="flex gap-2 min-h-[300px]">
+      <div className="flex flex-col lg:flex-row gap-2">
         {/* 本卦 */}
         <DiagramView
           title={`本卦 · ${hexagramCore.getDiagramName(mainDiagram)}`}

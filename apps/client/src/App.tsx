@@ -20,6 +20,13 @@ function App() {
   const [updateProgress, setUpdateProgress] = useState<DownloadProgress | null>(null);
   const [updateError, setUpdateError] = useState('');
 
+  // 全局禁用右键菜单（防止文字长按弹出搜索/复制等系统菜单）
+  useEffect(() => {
+    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
+    document.addEventListener('contextmenu', handleContextMenu);
+    return () => document.removeEventListener('contextmenu', handleContextMenu);
+  }, []);
+
   // 启动时清空旧认证状态，然后执行游客登录
   // （避免删除用户后旧 token/username 残留导致 isRegistered() 误判）
   useEffect(() => {

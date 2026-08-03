@@ -482,7 +482,7 @@ export function JiaQuPage() {
         )}
 
         <div className="flex-1 min-h-0 flex flex-col gap-2 p-2 overflow-y-auto">
-          <div className="grid grid-cols-2 gap-3 shrink-0">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 shrink-0">
             <PersonCard
               title="男方信息"
               person={form.groom}
@@ -495,7 +495,7 @@ export function JiaQuPage() {
               gender="male"
             >
               <div className="mt-1.5 pt-1.5 border-t border-zw-border">
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-1 gap-1">
                   <ElderField label="翁" value={form.father.birth} onChange={(v) => setForm({ ...form, father: { birth: v } })} calendarType={form.calendarType} />
                   <ElderField label="姑" value={form.mother.birth} onChange={(v) => setForm({ ...form, mother: { birth: v } })} calendarType={form.calendarType} />
                 </div>
@@ -519,7 +519,7 @@ export function JiaQuPage() {
               xingJiaGuide={brideYearZhi ? XINGJIA_MONTH_TABLE[brideYearZhi] : undefined}
             >
               <div className="mt-1.5 pt-1.5 border-t border-zw-border">
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-1 gap-1">
                   <ElderField label="岳父" value={form.brideFather.birth} onChange={(v) => setForm({ ...form, brideFather: { birth: v } })} calendarType={form.calendarType} />
                   <ElderField label="岳母" value={form.brideMother.birth} onChange={(v) => setForm({ ...form, brideMother: { birth: v } })} calendarType={form.calendarType} />
                 </div>
@@ -534,7 +534,7 @@ export function JiaQuPage() {
 
           <section className="bg-zw-bg-primary rounded border border-zw-border p-2 shrink-0">
             <div className="space-y-2">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
                 <div>
                   <div className=" text-[0.6875rem] font-medium text-zw-text-primary mb-1">行嫁妨月</div>
                   <div className="grid grid-cols-2 gap-x-1.5 gap-y-0.5">
@@ -653,7 +653,7 @@ export function JiaQuPage() {
             </div>
           </section>
 
-          <div className="grid grid-cols-3 gap-3 shrink-0">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 shrink-0">
             {monthGuide && (
               <section className="bg-zw-bg-primary rounded border border-zw-border p-2">
                 <SectionTitle>女命行嫁月份速查（年支：{brideYearZhi}）</SectionTitle>

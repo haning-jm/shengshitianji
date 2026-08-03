@@ -11,7 +11,6 @@ export {
 // 12种起卦方法单独导出
 export {
   divineByDateTime,
-  divineByBirth,
   divineBySingleNumber,
   divineByTwoNumbers,
   divineByThreeNumbers,

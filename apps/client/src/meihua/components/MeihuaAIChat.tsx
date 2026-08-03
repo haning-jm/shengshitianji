@@ -13,10 +13,6 @@ const METHOD_INTROS: Record<MeiHuaMethodId, { name: string; intro: string }> = {
     name: '年月日时起卦',
     intro: '以当前时间的农历年支数、月数、日数、时支数自动起卦，无需手动输入。点击"起卦"即成卦。',
   },
-  'lifetime-birth': {
-    name: '八字起卦',
-    intro: '输入出生年份、月份、日期和时辰，以生辰八字的农历数字起卦，专测终身运势。',
-  },
   'single-number': {
     name: '单数起卦',
     intro: '输入任意一个正整数，配合当前时辰数起卦。数字为上卦，时辰为下卦。',

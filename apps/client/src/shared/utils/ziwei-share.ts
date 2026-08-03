@@ -75,6 +75,8 @@ export function formToBirthInfo(form: BirthFormState): BirthInfo {
   let lunarDate: BirthInfo['lunarDate'] = undefined;
 
   if (form.calendarType === 'lunar') {
+    // 先记录用户输入的农历日期；晚子时/真太阳时跨日会把公历日期进位，
+    // return 前会按最终公历日期回算农历，保证"农历+公历"展示不自相矛盾。
     lunarDate = { year: originalYear, month: originalMonth, day: originalDay };
     const converted = lunarToSolar(y, m, d);
     if (converted) {
@@ -138,6 +140,22 @@ export function formToBirthInfo(form: BirthFormState): BirthInfo {
         m = date.getMonth() + 1;
         d = date.getDate();
       }
+    }
+  }
+
+  // 晚子时（23:00-23:59）或真太阳时跨日已把公历日期进位（子时换日，排盘按次日），
+  // 农历日期须按最终公历回算，否则会显示"农历正月初五（公历次日）"这类自相矛盾的日期对，
+  // 且下游合婚/八字若直接用 lunarDate 会与紫微盘日柱不一致。
+  if (form.calendarType === 'lunar') {
+    try {
+      const lunar = Lunar.fromDate(new Date(y, m - 1, d));
+      lunarDate = {
+        year: lunar.getYear(),
+        month: lunar.getMonth(), // 闰月为负（lunar-javascript 约定）
+        day: lunar.getDay(),
+      };
+    } catch {
+      // 回算失败则保留用户原始输入
     }
   }
 

@@ -101,14 +101,12 @@ export function Picker({ value, onChange, options, placeholder, disabled, classN
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         className={[
-          'w-full rounded border border-zw-border bg-zw-bg-elevated text-left transition-colors',
+          'w-full rounded border border-zw-border bg-zw-bg-elevated text-left transition-colors text-[0.625rem] py-1 px-1.5 leading-[1.4]',
           'focus:outline-none focus:border-zw-border-focus',
           disabled ? 'opacity-50 cursor-not-allowed' : '',
           className ?? '',
         ].join(' ')}
         style={{
-          padding: '4px 6px', fontSize: '0.6875rem',
-          lineHeight: '1.4',
           color: value ? 'var(--zw-text-primary)' : 'var(--zw-text-tertiary)',
           userSelect: 'none',
           WebkitUserSelect: 'none',
@@ -116,7 +114,7 @@ export function Picker({ value, onChange, options, placeholder, disabled, classN
       >
         <span className="block truncate pr-3">{selectedLabel}</span>
         <span
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-zw-text-tertiary text-[0.6875rem] pointer-events-none"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-zw-text-tertiary text-[0.625rem] pointer-events-none"
           style={{ transform: open ? 'translateY(-50%) rotate(180deg)' : 'translateY(-50%)' }}
         >
           ▾

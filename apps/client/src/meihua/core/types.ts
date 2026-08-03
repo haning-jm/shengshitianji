@@ -143,7 +143,7 @@ export interface ObjectBasedParams {
 
 /** 起卦方法参数联合类型 */
 export type DivineParams =
-  | { method: 'year-month-time' | 'lifetime-birth'; params: TimeBasedParams }
+  | { method: 'year-month-time'; params: TimeBasedParams }
   | { method: 'single-number' | 'two-number' | 'three-number' | 'external-object'; params: NumberBasedParams }
   | { method: 'single-character' | 'multi-character'; params: TextBasedParams }
   | { method: 'static-object' | 'visitor-identity' | 'sound' | 'color-action'; params: ObjectBasedParams };

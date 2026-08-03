@@ -1,4 +1,4 @@
-﻿import type { MeiHuaResult, MeiHuaInterpretation } from '@/meihua/core/types';
+import type { MeiHuaResult, MeiHuaInterpretation } from '@/meihua/core/types';
 
 // 六亲纳甲信息
 export interface SixMemberInfo {
@@ -27,6 +27,7 @@ export interface GodEvilResult {
   name: string;            // "驿马"
   branch: string;          // "寅"
   category: 'day' | 'month' | 'year' | 'body';
+  nature: 'good' | 'bad' | 'neutral'; // 吉凶性质
 }
 
 // 变爻含义结果

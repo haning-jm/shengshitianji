@@ -11,7 +11,7 @@
  */
 
 import type { ZiweiChart, Palace, SiHua } from './types';
-import { SI_HUA_TABLE, STEMS } from './constants';
+import { SI_HUA_TABLE, STEMS, BRANCHES } from './constants';
 import { Solar } from 'lunar-javascript';
 
 // ─── 1) 由天干索引取四化四星 ───────────────────────────────────
@@ -50,7 +50,7 @@ export function getYearBranchIndex(year: number): number {
 export function getDaXianSiHua(
   chart: ZiweiChart,
   dxIndex: number,
-): { stemIndex: number; stemName: string; transforms: Record<SiHua, string> } | null {
+): { stemIndex: number; stemName: string; stemBranch: string; transforms: Record<SiHua, string> } | null {
   const dx = chart.daXians[dxIndex];
   if (!dx) return null;
   const dxPalace = chart.palaces.find(p => p.branch === dx.palaceBranch);
@@ -59,20 +59,49 @@ export function getDaXianSiHua(
   return {
     stemIndex,
     stemName: STEMS[stemIndex] ?? '',
+    stemBranch: `${STEMS[stemIndex] ?? ''}${BRANCHES[dxPalace.branch] ?? ''}`,
     transforms: getSiHuaByStem(stemIndex),
   };
 }
 
 // ─── 4) 流年四化 ──────────────────────────────────────────────
-export function getLiuNianSiHua(year: number): {
+/**
+ * 流年四化（年柱天干四化）
+ *
+ * 立春跨年处理：当提供 month/day 时，用 lunar-javascript 获取实际年柱，
+ * 确保立春前（如1月）的流年四化用上一年天干（如2027年1月仍属丙午年→丙干四化）。
+ * 未提供 month/day 时，用纯数学公式按公历年推算（适用于年中默认排盘）。
+ *
+ * @param year 公历年
+ * @param month 公历月 (1-12)，可选——提供时按实际日期判定立春前后
+ * @param day 公历日，可选
+ */
+export function getLiuNianSiHua(year: number, month?: number, day?: number): {
   stemIndex: number;
   stemName: string;
+  stemBranch: string;
   transforms: Record<SiHua, string>;
 } {
-  const stemIndex = getYearStemIndex(year);
+  let stemIndex: number;
+  let branchIndex: number;
+  if (month != null && day != null) {
+    // 用 lunar-javascript 获取年柱（考虑立春换年）
+    // ★用 getYearGanByLiChun（立春日换年，紫微斗数主流 + 与 iztro yearDivide:'exact' 一致），
+    // 勿用 getYearGan()——它按正月初一换年（如2027春节2/6，2/4-2/5 会错成丙午年）
+    const solar = Solar.fromYmd(year, month, day);
+    const lunar = solar.getLunar();
+    const yearGan = lunar.getYearGanByLiChun();
+    const yearZhi = lunar.getYearZhiByLiChun();
+    stemIndex = STEMS.indexOf(yearGan);
+    branchIndex = BRANCHES.indexOf(yearZhi);
+  } else {
+    stemIndex = getYearStemIndex(year);
+    branchIndex = getYearBranchIndex(year);
+  }
   return {
     stemIndex,
     stemName: STEMS[stemIndex] ?? '',
+    stemBranch: `${STEMS[stemIndex] ?? ''}${BRANCHES[branchIndex] ?? ''}`,
     transforms: getSiHuaByStem(stemIndex),
   };
 }
@@ -102,12 +131,19 @@ export function getLiuYueStemIndex(year: number, month: number, day: number = 15
 export function getLiuYueSiHua(year: number, month: number, day: number = 15): {
   stemIndex: number;
   stemName: string;
+  stemBranch: string;
   transforms: Record<SiHua, string>;
 } {
-  const stemIndex = getLiuYueStemIndex(year, month, day);
+  // P0-2修复：使用 lunar-javascript 获取月柱完整干支，确保节气月正确
+  const solar = Solar.fromYmd(year, month, day);
+  const lunar = solar.getLunar();
+  const monthGan = lunar.getMonthGan();
+  const monthZhi = lunar.getMonthZhi();
+  const stemIndex = STEMS.indexOf(monthGan);
   return {
     stemIndex,
-    stemName: STEMS[stemIndex] ?? '',
+    stemName: monthGan,
+    stemBranch: `${monthGan}${monthZhi}`,
     transforms: getSiHuaByStem(stemIndex),
   };
 }
@@ -129,12 +165,19 @@ export function getLiuRiStemIndex(year: number, month: number, day: number): num
 export function getLiuRiSiHua(year: number, month: number, day: number): {
   stemIndex: number;
   stemName: string;
+  stemBranch: string;
   transforms: Record<SiHua, string>;
 } {
-  const stemIndex = getLiuRiStemIndex(year, month, day);
+  // 使用 lunar-javascript 获取日柱完整干支，避免 AI 把日柱地支算错（如甲寅说成甲午）
+  const solar = Solar.fromYmd(year, month, day);
+  const lunar = solar.getLunar();
+  const dayGan = lunar.getDayGan();
+  const dayZhi = lunar.getDayZhi();
+  const stemIndex = STEMS.indexOf(dayGan);
   return {
     stemIndex,
-    stemName: STEMS[stemIndex] ?? '',
+    stemName: dayGan,
+    stemBranch: `${dayGan}${dayZhi}`,
     transforms: getSiHuaByStem(stemIndex),
   };
 }
@@ -173,13 +216,17 @@ export function getLiuShiSiHua(
 ): {
   stemIndex: number;
   stemName: string;
+  stemBranch: string;
   transforms: Record<SiHua, string>;
 } {
   const dayStemIndex = getLiuRiStemIndex(year, month, day);
   const stemIndex = getLiuShiStemIndex(dayStemIndex, hourBranch);
+  // 晚子时（hourBranch=12）按子时（0）取地支
+  const branchIndex = hourBranch >= 12 ? 0 : hourBranch;
   return {
     stemIndex,
     stemName: STEMS[stemIndex] ?? '',
+    stemBranch: `${STEMS[stemIndex] ?? ''}${BRANCHES[branchIndex] ?? ''}`,
     transforms: getSiHuaByStem(stemIndex),
   };
 }

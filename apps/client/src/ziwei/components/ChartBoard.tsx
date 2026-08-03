@@ -1,9 +1,10 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/ziwei/core/types';
 import { BRANCHES, STEMS } from '@/ziwei/core/constants';
 import { formatTraditionalLunarDate, buildSiHuaOverlay } from '@/shared/utils/ziwei-share';
 import PalaceCell from './PalaceCell';
+import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 import type { TimeView } from './TimeNav';
 import { Lunar } from 'lunar-javascript';
 
@@ -62,6 +63,56 @@ export default function ChartBoard({
   onStarSelect, onPalaceSelect, onSiHuaClick, highlightedPalace,
 }: ChartBoardProps) {
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  // 宫格等高：以最高宫格内容高度为准，统一所有行高。
+  // 监听容器宽度变化（窗口缩放 / DPI 变化 / 侧边栏折叠）与字体加载完成，
+  // 文字换行数变化时重算行高，避免行高与内容不匹配导致宫格变形。
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const measure = () => {
+      // 先清除行高约束，让每个宫格显示自然高度
+      grid.style.gridTemplateRows = '';
+      const cells = grid.querySelectorAll('[data-palace-cell]');
+      let maxHeight = 0;
+      let cellWidth = 0;
+      cells.forEach(cell => {
+        const el = cell as HTMLElement;
+        // 临时移除 height 约束测量内容自然高度
+        el.style.height = 'auto';
+        const h = el.offsetHeight;
+        const w = el.offsetWidth;
+        el.style.height = '';
+        if (h > maxHeight) maxHeight = h;
+        if (w > cellWidth) cellWidth = w;
+      });
+      if (maxHeight > 0) {
+        // PC/网页端趋向正方形（高度随宽度），Android 保持原内容高度
+        const rowHeight = IS_NATIVE_PHONE ? maxHeight : Math.max(maxHeight, cellWidth);
+        grid.style.gridTemplateRows = `repeat(4, ${rowHeight}px)`;
+      }
+    };
+
+    // 首次测量
+    measure();
+    // 字体加载完成后重测（字体宽度差异影响换行与行高）
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(measure).catch(() => {});
+    }
+    // 容器宽度变化时重测（窗口缩放 / DPI 变化导致宫格宽度变化、文字换行变化）
+    let lastWidth = grid.getBoundingClientRect().width;
+    const ro = new ResizeObserver(entries => {
+      const w = entries[0].contentRect.width;
+      if (Math.abs(w - lastWidth) > 0.5) {
+        lastWidth = w;
+        measure();
+      }
+    });
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, [chart]);
 
   const palaceMap = useMemo(() => {
     const map: Record<number, Palace> = {};
@@ -94,8 +145,11 @@ export default function ChartBoard({
     let baZi = '';
     try {
       const lunar = Lunar.fromDate(new Date(bi.year, bi.month - 1, bi.day));
-      const yearGan = lunar.getYearGan();
-      const yearZhi = lunar.getYearZhi();
+      // 年柱与盘面一致（立春换年）：直接用 chart.lunarInfo 的年干支。
+      // 勿用 lunar.getYearGan()——那是春节换年，立春~春节窗口（如2027-2-4~2-6）出生者
+      // 会显示与盘面年柱矛盾的天干（盘面四化/年柱均按立春换年）。
+      const yearGan = STEMS[chart.lunarInfo.yearStem] ?? '';
+      const yearZhi = BRANCHES[chart.lunarInfo.yearBranch] ?? '';
       const monthGan = lunar.getMonthGan();
       const monthZhi = lunar.getMonthZhi();
       const dayGan = lunar.getDayGan();
@@ -125,7 +179,7 @@ export default function ChartBoard({
         )}
       </div>
     );
-  }, [chart.birthInfo, chart.displayLunarInfo]);
+  }, [chart.birthInfo, chart.displayLunarInfo, chart.lunarInfo]);
 
   const handlePalaceClick = useCallback((branch: number) => {
     setSelectedBranch(prev => {
@@ -142,12 +196,13 @@ export default function ChartBoard({
   const sanFangSet = sanFangSorted ? new Set(sanFangSorted) : null;
 
   return (
-    <div className="w-full select-none">
+    <div className="w-full select-none chart-board">
       <div
-        className="grid rounded-xl overflow-hidden relative w-full aspect-square"
+        ref={gridRef}
+        className="grid rounded-xl overflow-hidden relative w-full"
         style={{
           gridTemplateColumns: '1fr 1fr 1fr 1fr',
-          gridTemplateRows: '1fr 1fr 1fr 1fr',
+          gridTemplateRows: 'auto auto auto auto',
           gap: '1px',
           background: 'var(--zw-border)',
           border: '1px solid var(--zw-border)',

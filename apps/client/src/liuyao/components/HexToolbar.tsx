@@ -3,6 +3,7 @@ import { useHexagramStore } from '@/shared/store/hexagramStore';
 import { AuxiliaryToggle } from '@/liuyao/components/AuxiliaryToggle';
 import { toast } from '@/shared/components/toast';
 import { LockIcon, UnlockIcon, SettingsIcon } from '@/shared/components/icons';
+import { useIsMobileLayout } from '@/shared/components/layout/AppShell';
 
 export interface HexToolbarRenderProps {
   showRecords: boolean;
@@ -22,6 +23,7 @@ interface HexToolbarProps {
 export function HexToolbar({ title, pageType, children }: HexToolbarProps) {
   const [showRecords, setShowRecords] = useState(false);
   const [auxOpen, setAuxOpen] = useState(false);
+  const isMobile = useIsMobileLayout();
   const {
     symbols,
     mainDiagram,
@@ -73,6 +75,46 @@ export function HexToolbar({ title, pageType, children }: HexToolbarProps) {
     }
   };
 
+  // 桌面端（PC + 网页）：舒展样式，带图标，无背景框
+  if (!isMobile) {
+    const btnClass = 'px-3 py-1 bg-zw-bg-secondary border border-zw-border rounded text-xs text-zw-text-secondary hover:bg-zw-border transition-colors disabled:opacity-50 flex items-center gap-1.5';
+    return (
+      <div className="h-full flex flex-col p-4 gap-3">
+        <div className="flex items-center justify-between">
+          <h1 className="text-lg font-bold text-zw-gold">{title}</h1>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowRecords(!showRecords)} className={btnClass}>
+              {showRecords ? '返回起卦' : '卦例管理'}
+            </button>
+            <button onClick={handleSave} disabled={!hasResult} className={btnClass}>
+              保存
+            </button>
+            <button onClick={reset} className={btnClass}>
+              重新起卦
+            </button>
+            <button
+              onClick={() => setLocked(!locked)}
+              aria-label={locked ? '解锁卦象' : '锁定卦象'}
+              className={[btnClass, locked ? 'border-zw-gold/60 text-zw-gold bg-zw-gold/10' : ''].join(' ')}
+            >
+              {locked ? <LockIcon className="w-3.5 h-3.5" /> : <UnlockIcon className="w-3.5 h-3.5" />}
+            </button>
+            <div className="relative">
+              <button onClick={() => setAuxOpen(!auxOpen)} aria-label="辅助设置" className={btnClass}>
+                <SettingsIcon className="w-3.5 h-3.5" />
+              </button>
+              <AuxiliaryToggle open={auxOpen} onClose={() => setAuxOpen(false)} />
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {children({ showRecords, locked, closeRecords: () => setShowRecords(false) })}
+        </div>
+      </div>
+    );
+  }
+
+  // 移动端（Android）：紧凑样式，卡片化背景框
   return (
     <div className="h-full flex flex-col p-1.5 gap-1.5">
       {/* 顶部栏 */}

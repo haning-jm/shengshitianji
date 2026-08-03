@@ -153,6 +153,35 @@ function main() {
     }
   }
 
+  // 6.5 清理中间产物（工作区只保留根目录 release/，其余构建产物全部删除）
+  log('6.5/7', '清理中间产物...');
+  const cleanTargets = [
+    // Web
+    path.join(CLIENT, 'dist'),
+    // Android
+    path.join(CLIENT, 'apk'),
+    path.join(CLIENT, 'android', 'app', 'build'),
+    path.join(CLIENT, 'android', 'build'),
+    path.join(CLIENT, 'android', '.gradle'),
+    path.join(CLIENT, 'android', 'app', 'src', 'main', 'assets', 'public'),
+    path.join(CLIENT, 'android', 'app', 'src', 'main', 'assets', 'capacitor.plugins.json'),
+    path.join(CLIENT, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'),
+    path.join(CLIENT, 'android', 'capacitor-cordova-android-plugins', 'build'),
+    // PC
+    path.join(PC, 'release'),
+    path.join(PC, 'dist'),
+    path.join(PC, 'src-tauri', 'gen'),
+    path.join(PC, 'src-tauri', 'target'),
+  ];
+  let removed = 0;
+  for (const p of cleanTargets) {
+    if (fs.existsSync(p)) {
+      fs.rmSync(p, { recursive: true, force: true });
+      removed++;
+    }
+  }
+  console.log(`  ✓ 已清理 ${removed} 项中间产物`);
+
   // 7. 汇总产物
   log('7/7', `三端打包完成（v${ver}），统一产物目录：`);
   console.log('  release/');

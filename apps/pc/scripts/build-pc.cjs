@@ -28,6 +28,12 @@ for (const arg of args) {
   }
 }
 
+// 生产 API 地址：vite build 由 tauri beforeBuildCommand（npm run build）触发，
+// 该命令不会自动注入 cross-env，需在此设置环境变量，避免产物中 API 地址为空。
+if (!process.env.VITE_API_BASE_URL) {
+  process.env.VITE_API_BASE_URL = 'https://api.ziweil.cc.cd';
+}
+
 // ── 工具函数 ──
 function log(step, msg) {
   const line = `\n[${step}] ${msg}`;

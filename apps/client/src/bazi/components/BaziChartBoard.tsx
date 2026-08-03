@@ -61,21 +61,17 @@ function PillarCard({
   return (
     <div
       className={[
-        'rounded-lg border p-3 text-center relative h-full flex flex-col',
+        'rounded-lg border p-2 text-center relative h-full flex flex-col',
         highlight
           ? 'border-zw-gold/40 bg-zw-gold/5'
           : 'border-zw-border bg-zw-bg-primary',
       ].join(' ')}
     >
-      <div className=" text-[0.6875rem] text-zw-text-tertiary mb-1">{title}</div>
-      <div
-        className={`text-2xl font-bold mb-1 ${
-          highlight ? 'text-zw-gold' : 'text-zw-text-primary'
-        }`}
-      >
+      <div className=" text-[0.6875rem] text-zw-text-tertiary mb-0.5">{title}</div>
+      <div className={`text-xl font-bold mb-0.5 ${highlight ? 'text-zw-gold' : 'text-zw-text-primary'}`}>
         {pillar.ganZhi}
       </div>
-      <div className="flex items-center justify-center gap-2 text-xs mb-2">
+      <div className="flex items-center justify-center gap-1 text-[0.6875rem] mb-0.5">
         <span className={WUXING_TEXT[pillar.ganWuXing]}>
           {pillar.gan}{pillar.ganYinYang}{pillar.ganWuXing}
         </span>
@@ -84,48 +80,34 @@ function PillarCard({
           {pillar.zhi}{pillar.zhiWuXing}
         </span>
       </div>
-
-      {/* 天干十神 */}
-      <div className="text-xs text-zw-text-secondary mb-1">
+      <div className="text-[0.6875rem] text-zw-text-secondary mb-0.5">
         {pillar.ganShiShen}
       </div>
-
-      {/* 地支藏干 */}
-      <div className="space-y-0.5 mb-2 min-h-[2.625rem]">
+      <div className="space-y-0.5 mb-0.5">
         {pillar.hideGan.map((g, i) => (
           <div key={g + i} className=" text-[0.6875rem] text-zw-text-tertiary">
             {g} · {pillar.hideGanShiShen[i]}
           </div>
         ))}
       </div>
-
-      {/* 纳音 + 地势 */}
-      <div className=" text-[0.6875rem] text-zw-text-tertiary space-y-0.5 border-t border-zw-border pt-2">
-        <div>纳音：{pillar.naYin}</div>
-        <div>地势：{pillar.diShi}</div>
+      <div className=" text-[0.6875rem] text-zw-text-tertiary border-t border-zw-border pt-0.5 mt-auto">
+        <div>{pillar.naYin} · {pillar.diShi}</div>
       </div>
-
-      {/* 神煞落点 — 固定三行高度，保证左右八字卡片对齐 */}
-      <div className="mt-auto pt-2 flex flex-wrap justify-center gap-1 h-[5rem] overflow-hidden">
-        {shenShas.map((s, i) => (
-          <span
-            key={s.name + i}
-            className={[
-              ' text-[0.6875rem] px-1 py-0.5',
-              s.category === 'xiongsha'
-                ? 'text-zw-danger'
-                : s.category === 'guiren'
-                  ? 'text-zw-gold'
-                  : s.category === 'taohua'
-                    ? 'text-pink-400'
-                    : 'text-zw-text-tertiary',
-            ].join(' ')}
-            title={s.description}
-          >
-            {s.name}
-          </span>
-        ))}
-      </div>
+      {shenShas.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+          {shenShas.map((s, i) => (
+            <span key={s.name + i} className={[
+              'text-[0.5625rem] px-0.5',
+              s.category === 'xiongsha' ? 'text-zw-danger'
+                : s.category === 'guiren' ? 'text-zw-gold'
+                : s.category === 'taohua' ? 'text-pink-400'
+                : 'text-zw-text-tertiary',
+            ].join(' ')}>
+              {s.name}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -433,7 +415,7 @@ export function BaziChartBoard({ chart, compact = false, hideExtraPalaces = fals
       )}
 
       {/* 四柱方阵 */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <PillarCard title="年柱" pillar={chart.pillars.year} shenShas={pillarShenShas.year} />
         <PillarCard title="月柱" pillar={chart.pillars.month} shenShas={pillarShenShas.month} />
         <PillarCard title="日柱" pillar={chart.pillars.day} shenShas={pillarShenShas.day} highlight />

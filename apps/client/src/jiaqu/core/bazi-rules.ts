@@ -405,7 +405,7 @@ export function evaluateBaziRules(
     source: '传统嫁娶通书',
     condition: '婚日天干===女命夫星天干者旺夫',
     fact: `女命夫星=${derivation.fuXingGan || '未推得'}，婚日天干=${dayGan}，${daiFuXing ? '婚日带夫星（吉）' : '不带'}`,
-    verdict: daiFuXing ? 'info' : 'info',
+    verdict: 'info',
   });
 
   // ===== 20. 婚日带天嗣（吉，info）=====

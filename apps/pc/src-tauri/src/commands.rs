@@ -157,7 +157,9 @@ pub async fn http_fetch_stream(
     let client = reqwest::Client::builder()
         .no_proxy()
         .connect_timeout(std::time::Duration::from_secs(30))
-        .timeout(std::time::Duration::from_secs(180))
+        // 总时限需大于服务端 LLM_TIMEOUT_SECONDS(180s)：若恰好相等，
+        // 服务端 LLM 超时后补发 error/[DONE] 前 Rust 可能先掐断连接，掩盖真实错误
+        .timeout(std::time::Duration::from_secs(240))
         .danger_accept_invalid_certs(false)
         .build()
         .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;

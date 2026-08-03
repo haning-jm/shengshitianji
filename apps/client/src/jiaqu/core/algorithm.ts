@@ -31,7 +31,7 @@ import {
   SI_LI_JIE_QI, SI_JUE_JIE_QI,
   HONG_LUAN, TIAN_XI,
 } from './constants';
-import { LIU_CHONG, SAN_HE, LIU_HE, LIU_HAI, ZHI_XIAO, isChong, isSanHe, isLiuHe } from '@/shared/bazi/relations';
+import { LIU_CHONG, SAN_HE, LIU_HE, LIU_HAI, ZHI_XIAO, XING_PAIRS, ZI_XING, isChong, isSanHe, isLiuHe } from '@/shared/bazi/relations';
 import { buildBaziChart } from '@/shared/bazi/algorithm';
 import type { BaziChart } from '@/shared/bazi/types';
 import type { BirthInfo } from '@/ziwei/core/types';
@@ -64,13 +64,18 @@ const ZHI_CHONG = buildZhiMap<string>(LIU_CHONG);
 const ZHI_LIU_HE = buildZhiMap<string>(LIU_HE);
 const ZHI_HAI = buildZhiMap<string>(LIU_HAI);
 const ZHI_SAN_HE = buildSanHeMap(SAN_HE);
-/** 地支→三刑（被刑者列表，精确版：丑未不互刑=六冲；辰午酉亥自刑） */
-const ZHI_XING: Readonly<Record<string, ReadonlyArray<string>>> = Object.freeze({
-  寅:Object.freeze(['巳','申'] as const),申:Object.freeze(['寅','巳'] as const),巳:Object.freeze(['寅','申'] as const),
-  丑:Object.freeze(['戌'] as const),戌:Object.freeze(['丑','未'] as const),未:Object.freeze(['戌'] as const),
-  子:Object.freeze(['卯'] as const),卯:Object.freeze(['子'] as const),
-  辰:Object.freeze(['辰'] as const),午:Object.freeze(['午'] as const),酉:Object.freeze(['酉'] as const),亥:Object.freeze(['亥'] as const),
-});
+/** 地支→三刑（被刑者列表，由 relations.ts 的 XING_PAIRS/ZI_XING 派生：丑未不互刑=六冲；辰午酉亥自刑） */
+const ZHI_XING: Readonly<Record<string, ReadonlyArray<string>>> = (() => {
+  const map: Record<string, string[]> = {};
+  for (const [a, b] of XING_PAIRS) {
+    (map[a] ??= []).push(b);
+    (map[b] ??= []).push(a);
+  }
+  for (const z of ZI_XING) {
+    (map[z] ??= []).push(z);
+  }
+  return map;
+})();
 /** 地支→嫁娶忌生肖地支（冲+害，2个/日），用于嫁娶煞忌长辈属相过滤 */
 const ZHI_JIAQU_JI: Readonly<Record<string, ReadonlyArray<string>>> = Object.freeze({
   子: Object.freeze(['午', '未'] as const),  // 冲午+害未

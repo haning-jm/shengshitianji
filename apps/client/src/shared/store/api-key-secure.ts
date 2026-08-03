@@ -12,6 +12,9 @@
 
 const ENC_PREFIX = 'enc:';
 const IV_LENGTH = 12;
+// PBKDF2 salt 的 localStorage 键：首次派生时把指纹哈希持久化，后续一律沿用，
+// 避免浏览器升级/窗口缩放/分辨率变化导致指纹改变 → 派生密钥改变 → 历史密文全部无法解密。
+const SALT_KEY = 'ziwei-apikey-salt';
 
 // 设备指纹：用 navigator + screen 信息拼接，作为 PBKDF2 salt 的来源
 function getDeviceFingerprint(): string {
@@ -29,10 +32,24 @@ const KEY_PASSPHRASE = 'ziwei-apikey-v1';
 // 缓存派生密钥，避免每次加解密都重复 PBKDF2（耗时操作）
 let cachedKey: Promise<CryptoKey> | null = null;
 
-/** 计算设备指纹的 SHA-256，作为 PBKDF2 的 salt */
+/** 计算设备指纹的 SHA-256 作为 PBKDF2 的 salt；首次计算后持久化复用 */
 async function getSalt(): Promise<ArrayBuffer> {
+  try {
+    const persisted = localStorage.getItem(SALT_KEY);
+    if (persisted) {
+      return base64ToBytes(persisted).buffer as ArrayBuffer;
+    }
+  } catch {
+    // localStorage 不可用（隐私模式等）：降级为每次按指纹计算（与旧行为一致）
+  }
   const data = new TextEncoder().encode(getDeviceFingerprint());
-  return crypto.subtle.digest('SHA-256', data);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  try {
+    localStorage.setItem(SALT_KEY, bytesToBase64(new Uint8Array(digest)));
+  } catch {
+    // 持久化失败不影响本次加解密
+  }
+  return digest;
 }
 
 /** 派生 AES-GCM 256 位密钥（带缓存） */

@@ -52,13 +52,13 @@ export function isHai(a: string, b: string): boolean {
 
 // ===== 相刑 =====
 
-const XING_PAIRS: ReadonlyArray<readonly [string, string]> = [
+export const XING_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['寅', '巳'], ['寅', '申'], ['巳', '申'],
   ['丑', '戌'], ['戌', '未'],
   ['子', '卯'],
 ];
 
-const ZI_XING: ReadonlySet<string> = new Set(['辰', '午', '酉', '亥']);
+export const ZI_XING: ReadonlySet<string> = new Set(['辰', '午', '酉', '亥']);
 
 export function isXing(a: string, b: string): boolean {
   if (a === b && ZI_XING.has(a)) return true;

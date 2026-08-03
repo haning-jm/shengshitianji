@@ -331,9 +331,9 @@ export function HehunPage() {
           </label>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', width: '100%' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 w-full">
           <PersonCard
-            title=""
+            title="男命"
             person={form.male}
             onChange={(p) => setForm({ ...form, male: p })}
             calendarType={form.calendarType}
@@ -345,7 +345,7 @@ export function HehunPage() {
             centered
           />
           <PersonCard
-            title=""
+            title="女命"
             person={form.female}
             onChange={(p) => setForm({ ...form, female: p })}
             calendarType={form.calendarType}

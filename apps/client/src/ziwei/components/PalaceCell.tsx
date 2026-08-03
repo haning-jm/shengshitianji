@@ -76,6 +76,7 @@ const PalaceCell = memo(function PalaceCell({
           onClick?.();
         }
       }}
+      data-palace-cell="true"
       className="relative flex flex-col p-0.5 cursor-pointer h-full overflow-hidden"
       style={{
         minHeight: '0',
@@ -127,7 +128,7 @@ const PalaceCell = memo(function PalaceCell({
 
       <div className="text-[0.5625rem] font-mono mb-0" style={{ color: 'var(--zw-text-secondary)' }}>{ganzhi}</div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="min-h-0">
         <div className="flex flex-col gap-px">
           {majorStars.length === 0 && (
             <span className="text-[0.75rem] italic" style={{ color: 'var(--zw-text-tertiary)' }}>

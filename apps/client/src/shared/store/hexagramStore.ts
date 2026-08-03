@@ -52,7 +52,7 @@ export type { MeiHuaResult, MeiHuaInterpretation, MeiHuaMethodId } from '@/meihu
 type HexagramSnapshot = Pick<HexagramState,
   'currentType' | 'question' | 'owner' | 'gender' | 'symbols' | 'lunarInfo' | 'divinationDate' |
   'mainDiagram' | 'changedDiagram' | 'hostDiagram' | 'sixMembers' | 'sixGods' |
-  'eachOther' | 'decorations' | 'godEvils' | 'changeMeans' |
+  'eachOther' | 'decorations' | 'godEvils' | 'changeMeans' | 'nayin' |
   'mutualSymbols' | 'wrongSymbols' | 'reversedSymbols' |
   'gutiSchoolResult' | 'meiHuaResult' | 'meiHuaInterpretation' | 'liuyaoInterpretation' | 'yongShen'
 >;
@@ -202,8 +202,6 @@ function computeAll(symbols: number[], lunarInfo: LunarInfo) {
     lunarInfo.monthBranch,
     lunarInfo.dayBranch,
     lunarInfo.year.charAt(1),
-    lunarInfo.time.charAt(1),
-    eachOther.world,
     dayStem
   );
 
@@ -376,7 +374,7 @@ export const useHexagramStore = create<HexagramState>()(
           const rawInput = result.originalInput || ('text' in params ? params.text : '') || '';
 
           set({
-            currentType: methodId as unknown as DivinationType,
+            currentType: methodId,
             symbols,
             lunarInfo,
             divinationDate: new Date(),
@@ -550,6 +548,7 @@ export const useHexagramStore = create<HexagramState>()(
           mainDiagram: s.mainDiagram, changedDiagram: s.changedDiagram, hostDiagram: s.hostDiagram,
           sixMembers: s.sixMembers, sixGods: s.sixGods, eachOther: s.eachOther,
           decorations: s.decorations, godEvils: s.godEvils, changeMeans: s.changeMeans,
+          nayin: s.nayin,
           mutualSymbols: s.mutualSymbols, wrongSymbols: s.wrongSymbols, reversedSymbols: s.reversedSymbols,
           gutiSchoolResult: s.gutiSchoolResult,
           meiHuaResult: s.meiHuaResult, meiHuaInterpretation: s.meiHuaInterpretation,

@@ -27,8 +27,11 @@ const SIHUA_COLORS: Record<string, string> = {
   '忌': 'var(--zw-danger)',
 };
 
-const currentYear = new Date().getFullYear();
-const YEAR_OPTIONS = Array.from({ length: 121 }, (_, i) => currentYear - 60 + i);
+// 流年选项区间：年份区间在组件内每次渲染基于当前系统时间生成，
+// 避免模块加载时固化 currentYear 导致跨年后新一年不在可选区间内。
+// 121 项区间（当年 ±60）与紫微 120 年大限范围对应。
+const YEAR_RANGE = 60;
+const YEAR_COUNT = 121;
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => i + 1);
 
@@ -40,6 +43,10 @@ export default function TimeNav({
 }: TimeNavProps) {
   const [pickerOpen, setPickerOpen] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+
+  // 每次渲染基于当前系统时间生成，跨年后自动包含新一年（如 2027-01-01 打开时区间为 1967~2087）
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: YEAR_COUNT }, (_, i) => currentYear - YEAR_RANGE + i);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -83,7 +90,7 @@ export default function TimeNav({
           本命
         </button>
 
-        {/* 大限 - 显示当前大限，无下拉 */}
+        {/* 大限 */}
         <button
           onClick={() => handleViewClick('daxian')}
           className={`${btnBase} ${view === 'daxian' ? btnActive : btnInactive}`}
@@ -96,32 +103,80 @@ export default function TimeNav({
           onToggle={() => setPickerOpen(pickerOpen === 'liunian' ? null : 'liunian')}
           active={view === 'liunian'}
           onActivate={() => handleViewClick('liunian')}
-          label={`${liunianYear}年`}
-        />
+          label="流年"
+          open={pickerOpen === 'liunian'}
+          pickerRef={pickerRef}
+        >
+          {yearOptions.map(y => (
+            <DropdownItem
+              key={y}
+              active={y === liunianYear}
+              onClick={() => { onYearChange(y); onViewChange('liunian'); setPickerOpen(null); }}
+            >
+              {y}年
+            </DropdownItem>
+          ))}
+        </PickerButton>
 
         {/* 流月 */}
         <PickerButton
           onToggle={() => setPickerOpen(pickerOpen === 'liuyue' ? null : 'liuyue')}
           active={view === 'liuyue'}
           onActivate={() => handleViewClick('liuyue')}
-          label={`${liuyueMonth}月`}
-        />
+          label="流月"
+          open={pickerOpen === 'liuyue'}
+          pickerRef={pickerRef}
+        >
+          {MONTH_OPTIONS.map(m => (
+            <DropdownItem
+              key={m}
+              active={m === liuyueMonth}
+              onClick={() => { onLiuyueMonthChange?.(m); onViewChange('liuyue'); setPickerOpen(null); }}
+            >
+              {m}月
+            </DropdownItem>
+          ))}
+        </PickerButton>
 
         {/* 流日 */}
         <PickerButton
           onToggle={() => setPickerOpen(pickerOpen === 'liuri' ? null : 'liuri')}
           active={view === 'liuri'}
           onActivate={() => handleViewClick('liuri')}
-          label={`${liuriDay}日`}
-        />
+          label="流日"
+          open={pickerOpen === 'liuri'}
+          pickerRef={pickerRef}
+        >
+          {DAY_OPTIONS.map(d => (
+            <DropdownItem
+              key={d}
+              active={d === liuriDay}
+              onClick={() => { onLiuriDayChange?.(d); onViewChange('liuri'); setPickerOpen(null); }}
+            >
+              {d}日
+            </DropdownItem>
+          ))}
+        </PickerButton>
 
         {/* 流时 */}
         <PickerButton
           onToggle={() => setPickerOpen(pickerOpen === 'liushi' ? null : 'liushi')}
           active={view === 'liushi'}
           onActivate={() => handleViewClick('liushi')}
-          label={`${BRANCHES[liushiBranch]}时`}
-        />
+          label="流时"
+          open={pickerOpen === 'liushi'}
+          pickerRef={pickerRef}
+        >
+          {BRANCHES.map((b, i) => (
+            <DropdownItem
+              key={i}
+              active={i === liushiBranch}
+              onClick={() => { onLiushiBranchChange?.(i); onViewChange('liushi'); setPickerOpen(null); }}
+            >
+              {b}时
+            </DropdownItem>
+          ))}
+        </PickerButton>
       </div>
 
       {/* 四化信息 */}
@@ -141,85 +196,66 @@ export default function TimeNav({
           })}
         </div>
       )}
-
-      {/* 下拉选择器 */}
-      {pickerOpen && (
-        <div
-          ref={pickerRef}
-          className="absolute top-full left-0 mt-1 z-40 bg-zw-bg-secondary border border-zw-border rounded-lg shadow-lg max-h-40 overflow-y-auto"
-          style={{ minWidth: 80 }}
-        >
-          {(() => {
-            let options: { value: string | number; label: string }[] = [];
-            let currentValue: string | number = 0;
-            let onChange: (v: string | number) => void = () => { };
-
-            switch (pickerOpen) {
-              case 'liunian':
-                options = YEAR_OPTIONS.map(y => ({ value: y, label: `${y}年` }));
-                currentValue = liunianYear;
-                onChange = (v) => { onYearChange(Number(v)); onViewChange('liunian'); setPickerOpen(null); };
-                break;
-              case 'liuyue':
-                options = MONTH_OPTIONS.map(m => ({ value: m, label: `${m}月` }));
-                currentValue = liuyueMonth;
-                onChange = (v) => { onLiuyueMonthChange?.(Number(v)); onViewChange('liuyue'); setPickerOpen(null); };
-                break;
-              case 'liuri':
-                options = DAY_OPTIONS.map(d => ({ value: d, label: `${d}日` }));
-                currentValue = liuriDay;
-                onChange = (v) => { onLiuriDayChange?.(Number(v)); onViewChange('liuri'); setPickerOpen(null); };
-                break;
-              case 'liushi':
-                options = BRANCHES.map((b, i) => ({ value: i, label: `${b}时` }));
-                currentValue = liushiBranch;
-                onChange = (v) => { onLiushiBranchChange?.(Number(v)); onViewChange('liushi'); setPickerOpen(null); };
-                break;
-            }
-
-            return options.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => onChange(opt.value)}
-                className="block w-full text-left px-3 py-1.5 text-[0.625rem] hover:bg-zw-gold/10 transition-colors"
-                style={{ color: opt.value === currentValue ? 'var(--zw-gold)' : 'var(--zw-text-secondary)' }}
-              >
-                {opt.label}
-              </button>
-            ));
-          })()}
-        </div>
-      )}
     </div>
   );
 }
 
 function PickerButton({
-  onToggle, active, onActivate, label,
+  onToggle, active, onActivate, label, open, pickerRef, children,
 }: {
   onToggle: () => void;
   active: boolean;
   onActivate: () => void;
   label: string;
+  open: boolean;
+  pickerRef: React.RefObject<HTMLDivElement | null>;
+  children: React.ReactNode;
 }) {
   const btnBase = 'text-[0.625rem] py-1 px-1.5 rounded transition-all duration-150 font-medium shrink-0 flex items-center gap-0.5';
   const btnActive = 'bg-zw-gold/10 text-zw-gold border border-zw-gold/25';
   const btnInactive = 'text-zw-text-tertiary border border-transparent hover:text-zw-text-secondary';
 
   return (
-    <button
-      onClick={onActivate}
-      className={`${btnBase} ${active ? btnActive : btnInactive}`}
-      title="点击切换视图，再次点击选择值"
-    >
-      {label}
-      <span
-        className="text-[0.4375rem] leading-none cursor-pointer p-0.5 hover:text-zw-gold"
-        onClick={(e) => { e.stopPropagation(); onToggle(); }}
-        style={{ color: active ? 'var(--zw-gold)' : 'var(--zw-text-tertiary)' }}
+    <div ref={open ? pickerRef : undefined} className="relative">
+      <button
+        onClick={onActivate}
+        className={`${btnBase} ${active ? btnActive : btnInactive}`}
+        title="点击切换视图，再次点击选择值"
       >
-        ▾
-      </span>
+        {label}
+        <span
+          className="text-[0.4375rem] leading-none cursor-pointer p-0.5 hover:text-zw-gold"
+          onClick={(e) => { e.stopPropagation(); onToggle(); }}
+          style={{ color: active ? 'var(--zw-gold)' : 'var(--zw-text-tertiary)' }}
+        >
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 mt-1 z-40 bg-zw-bg-secondary border border-zw-border rounded-lg shadow-lg max-h-40 overflow-y-auto"
+          style={{ minWidth: 80 }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DropdownItem({
+  active, onClick, children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="block w-full text-left px-3 py-1.5 text-[0.625rem] hover:bg-zw-gold/10 transition-colors"
+      style={{ color: active ? 'var(--zw-gold)' : 'var(--zw-text-secondary)' }}
+    >
+      {children}
     </button>
   );
 }

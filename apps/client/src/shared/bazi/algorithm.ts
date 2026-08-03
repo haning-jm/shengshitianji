@@ -401,39 +401,3 @@ export function buildBaziChart(birthInfo: BirthInfo, daYunCount: number = DEFAUL
   };
 }
 
-/**
- * 取某一大运的流年列表（按需调用，避免每次排盘都算所有流年）
- *
- * @param chart 已构建的八字盘
- * @param daYunIndex 大运在 daYuns 数组中的索引（1 起为正式大运）
- * @param count 流年数（默认 10）
- */
-export function getDaYunLiuNian(
-  chart: BaziChart,
-  daYunIndex: number,
-  count: number = 10,
-) {
-  // 重新调用 lunar-javascript 取流年（chart 中只存了 DaYunItem，没存原始 DaYun 对象）
-  // 若启用真太阳时，使用校正后的时间；否则按北京时间
-  const useTime = chart.trueSolarTime;
-  let solar: LunarJS.Solar;
-  let isLate = false;
-  if (useTime.enabled) {
-    solar = Solar.fromYmdHms(useTime.useYear, useTime.useMonth, useTime.useDay, useTime.useHour, useTime.useMinute, 0);
-    isLate = useTime.trueSolarHourIdx === 12;
-  } else {
-    const { hour, minute } = hourIndexToTime(chart.birthInfo.hour, chart.birthInfo.isLateZiShi);
-    solar = Solar.fromYmdHms(chart.birthInfo.year, chart.birthInfo.month, chart.birthInfo.day, hour, minute, 0);
-    isLate = chart.birthInfo.isLateZiShi ?? false;
-  }
-  const eightChar = solar.getLunar().getEightChar();
-  if (isLate) eightChar.setSect(1);
-
-  const genderNum = chart.birthInfo.gender === 'male' ? 1 : 0;
-  const yun = eightChar.getYun(genderNum, 1);
-  const daYunList = yun.getDaYun(Math.max(daYunIndex + 1, 10));
-  const dy = daYunList[daYunIndex];
-  if (!dy) return [];
-  const liuNianList: any[] = dy.getLiuNian(count);
-  return liuNianList.map((li: any) => buildLiuNianItem(li, chart.dayMaster));
-}

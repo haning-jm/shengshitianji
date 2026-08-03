@@ -88,8 +88,13 @@ if (!fs.existsSync(path.join(ANDROID_DIR, 'gradlew.bat'))) {
 console.log(`  JAVA_HOME: ${javaHome}`);
 console.log(`  ANDROID_HOME: ${androidHome}`);
 
+// 生产 API 地址：与 apps/client/package.json 的 build 脚本保持一致，
+// 供下方 vite build 注入，避免产物中 API 地址为空导致三端无法访问后端。
+const API_BASE_URL = process.env.VITE_API_BASE_URL || 'https://api.ziweil.cc.cd';
+
 const env = {
   ...process.env,
+  VITE_API_BASE_URL: API_BASE_URL,
   JAVA_HOME: javaHome,
   ANDROID_HOME: androidHome,
   ANDROID_SDK_ROOT: androidHome,

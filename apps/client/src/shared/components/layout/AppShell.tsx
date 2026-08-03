@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, Suspense, lazy, type ComponentType } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense, lazy, createContext, useContext, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileTopNav, MobileBottomNav, FUNCTION_PATHS } from './MobileNav';
@@ -84,7 +84,7 @@ function KeepAliveOutlet({ isMobile }: { isMobile: boolean }) {
         return (
           <div
             key={id}
-            style={{ display: isActive ? 'contents' : 'none' }}
+            style={{ display: isActive ? 'block' : 'none', height: isActive && !isMobile ? '100%' : undefined, minHeight: isActive && isMobile ? '100%' : undefined }}
             aria-hidden={!isActive}
           >
             <Suspense fallback={<LazyFallback />}>
@@ -113,9 +113,14 @@ const THEME_ORDER: ThemeType[] = ['dark', 'rice-paper', 'celadon', 'jade', 'verm
 
 const isValidTheme = (v: string): v is ThemeType => THEME_ORDER.includes(v as ThemeType);
 
+/** 布局上下文：提供当前是否移动端布局，供工具栏等组件区分舒展/紧凑样式。
+ *  PC桌面端（Tauri）始终 false，固定桌面布局。 */
+const LayoutContext = createContext(false);
+export const useIsMobileLayout = () => useContext(LayoutContext);
+
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
-  const [isMobile, setIsMobile] = useState(IS_NATIVE_PHONE || FORCE_MOBILE || window.innerWidth < 769);
+  const [isMobile] = useState(IS_NATIVE_PHONE || FORCE_MOBILE);
   const [theme, setTheme] = useState<ThemeType>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -136,15 +141,6 @@ export function AppShell() {
       const idx = THEME_ORDER.indexOf(t);
       return THEME_ORDER[(idx + 1) % THEME_ORDER.length];
     });
-  }, []);
-
-  useEffect(() => {
-    const handleResize = () => {
-      const mobile = IS_NATIVE_PHONE || FORCE_MOBILE || window.innerWidth < 769;
-      setIsMobile(mobile);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const handleToggle = useCallback(() => {
@@ -170,23 +166,25 @@ export function AppShell() {
   }, [location.pathname, navigate]);
 
   return (
-    <div className="h-screen w-full flex overflow-hidden bg-zw-bg-primary text-zw-text-primary">
-      {/* 桌面端侧边栏 */}
-      <div className="sidebar-desktop h-full">
-        <Sidebar collapsed={collapsed} onToggle={handleToggle} isMobile={false} theme={theme} onToggleTheme={handleToggleTheme} />
-      </div>
-
-      <main
-        className="flex-1 flex flex-col relative overflow-hidden min-w-0"
-        onTouchStart={isMobile ? handleTouchStart : undefined}
-        onTouchEnd={isMobile ? handleTouchEnd : undefined}
-      >
-        {isMobile && <MobileTopNav />}
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-3 app-shell-main">
-          <KeepAliveOutlet isMobile={isMobile} />
+    <LayoutContext.Provider value={isMobile}>
+      <div className="h-screen w-full flex overflow-hidden bg-zw-bg-primary text-zw-text-primary">
+        {/* 桌面端侧边栏 */}
+        <div className="sidebar-desktop h-full">
+          <Sidebar collapsed={collapsed} onToggle={handleToggle} isMobile={false} theme={theme} onToggleTheme={handleToggleTheme} />
         </div>
-        {isMobile && <MobileBottomNav />}
-      </main>
-    </div>
+
+        <main
+          className="flex-1 flex flex-col relative overflow-hidden min-w-0"
+          onTouchStart={isMobile ? handleTouchStart : undefined}
+          onTouchEnd={isMobile ? handleTouchEnd : undefined}
+        >
+          {isMobile && <MobileTopNav />}
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-3 app-shell-main">
+            <KeepAliveOutlet isMobile={isMobile} />
+          </div>
+          {isMobile && <MobileBottomNav />}
+        </main>
+      </div>
+    </LayoutContext.Provider>
   );
 }

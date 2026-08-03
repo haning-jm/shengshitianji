@@ -21,7 +21,7 @@ import type { TimeBasedParams } from './types';
  * 动爻 = (年支数 + 月数 + 日数 + 时支数) % 6
  */
 export function divineByDateTime(params: TimeBasedParams): MeiHuaResult {
-  const { yearBranchNum, monthNum, dayNum, hourBranchNum, isLifetime } = params;
+  const { yearBranchNum, monthNum, dayNum, hourBranchNum } = params;
   const log: string[] = [];
 
   // 上卦 = (年 + 月 + 日) % 8
@@ -45,16 +45,8 @@ export function divineByDateTime(params: TimeBasedParams): MeiHuaResult {
 
   return buildMeiHuaResult({
     upper, lower, movingLine: moving, log,
-    methodName: isLifetime ? '终身生辰卦' : '年月日时起卦',
-    methodId: isLifetime ? 'lifetime-birth' : 'year-month-time',
+    methodName: '年月日时起卦',
+    methodId: 'year-month-time',
     yueLing, season,
   });
-}
-
-/**
- * 终身生辰卦
- * 与年月日时起卦公式相同，标注"终身卦"标识
- */
-export function divineByBirth(params: TimeBasedParams): MeiHuaResult {
-  return divineByDateTime({ ...params, isLifetime: true });
 }

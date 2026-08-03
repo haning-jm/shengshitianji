@@ -11,7 +11,7 @@ import type { BaziChart } from '@/shared/bazi/types';
 import type { XingJiaMonthType } from '@/jiaqu/core';
 import { BirthDateInput } from './BirthDateInput';
 import type { BirthDate, CalendarType } from './BirthDateInput';
-import { SectionTitle, Field } from '@/jiaqu/components/helpers';
+import { Field } from '@/jiaqu/components/helpers';
 import { Picker } from '@/shared/components/Picker';
 
 const HOUR_BRANCHES: { value: number; label: string }[] = [
@@ -65,7 +65,7 @@ export function PersonCard({
     <section className="bg-zw-bg-primary rounded border border-zw-border p-2">
       {title && (
         <div className="flex items-center justify-between mb-1.5">
-          <SectionTitle>{title}</SectionTitle>
+          <span className="text-[0.6875rem] font-medium" style={{color: 'var(--zw-gold)'}}>{title}</span>
         </div>
       )}
 
@@ -112,20 +112,22 @@ export function PersonCard({
 
         {/* 生日 + 时辰 同行 */}
         <Field label={calendarType === 'solar' ? '公历生日' : '农历生日'} required>
-          <div className="grid grid-cols-2 gap-1">
-            <BirthDateInput
+          <div className="flex items-center gap-1 w-full">
+            <div className="flex-1 min-w-0">
+              <BirthDateInput
               value={person.birth}
               onChange={(v) => onChange({ ...person, birth: v })}
               calendarType={calendarType}
               showAge
               centered={centered}
             />
+            </div>
             <Picker
               value={String(person.hour)}
               onChange={(v) => onChange({ ...person, hour: Number(v) })}
               options={HOUR_BRANCHES.map((h) => ({ value: String(h.value), label: `${h.label}时` }))}
               placeholder="时辰"
-              className="w-full"
+              className="w-auto"
             />
           </div>
         </Field>

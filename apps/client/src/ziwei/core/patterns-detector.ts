@@ -33,6 +33,7 @@ import {
   isBright,
   isDim,
   getStarSiHua,
+  hasSiHuaInSanFang,
   detectJiaMingPattern,
 } from './patterns-query';
 
@@ -106,7 +107,7 @@ function detectFuXiangChaoYuan(chart: ZiweiChart, ming: Palace, patterns: Patter
   const required = ['天府坐命三方', '天相坐命三方', '两星不同宫'];
   const bonus: string[] = [];
   const breaking: string[] = [];
-  if (hasStar(ming, '禄存') || hasStar(ming, '化禄')) bonus.push('命宫见禄');
+  if (hasStar(ming, '禄存') || hasSiHuaInSanFang(chart, '禄')) bonus.push('命宫见禄');
   if (sanFangAllStars(chart).has('左辅')) bonus.push('再会左辅');
   if (hasShaInPalace(ming, SHA_HARD)) breaking.push('命宫坐煞星');
   if (sanFangShaCount(chart, SHA_HARD) >= 3) breaking.push('三方四正煞星过多');
@@ -140,7 +141,7 @@ function detectYangLiangChangLu(chart: ZiweiChart, _ming: Palace, patterns: Patt
   const breaking: string[] = [];
   if (isBright(sun, '太阳')) bonus.push('太阳庙旺');
   if (isBright(liang, '天梁')) bonus.push('天梁庙旺');
-  if (sanFangSet.has('化科')) bonus.push('再会化科');
+  if (hasSiHuaInSanFang(chart, '科')) bonus.push('再会化科');
   if (isDim(sun, '太阳')) breaking.push('太阳落陷（阳梁失辉）');
   if (sanFangShaCount(chart, SHA_HARD) >= 2) breaking.push('三方煞重');
 
@@ -230,8 +231,8 @@ function detectShaPoLang(chart: ZiweiChart, ming: Palace, patterns: Pattern[]) {
   const required = ['七杀、破军、贪狼三星齐入命宫三方四正'];
   const bonus: string[] = [];
   const breaking: string[] = [];
-  if (sanFangSet.has('化禄') || sanFangSet.has('化权')) bonus.push('三方有化禄或化权（动得有力）');
-  if (sanFangSet.has('左辅') && sanFangSet.has('右弼')) bonus.push('辅弼同会（变动中得贵人）');
+  if (hasSiHuaInSanFang(chart, '禄') || hasSiHuaInSanFang(chart, '权')) bonus.push('三方有化禄或化权（动得有力）');
+  if (sanFangAllStars(chart).has('左辅') && sanFangAllStars(chart).has('右弼')) bonus.push('辅弼同会（变动中得贵人）');
   if (sanFangShaCount(chart, SHA_HARD) >= 3) breaking.push('煞星过重（动而无成）');
   if (hasShaInPalace(ming, SHA_KONG)) breaking.push('命坐空劫（动得辛苦）');
 
@@ -254,8 +255,8 @@ function detectJiYueTongLiang(chart: ZiweiChart, ming: Palace, patterns: Pattern
   const required = ['天机、太阴、天同、天梁四星齐入命宫三方四正'];
   const bonus: string[] = [];
   const breaking: string[] = [];
-  if (sanFangSet.has('文昌') || sanFangSet.has('文曲')) bonus.push('再会昌曲');
-  if (sanFangSet.has('化科')) bonus.push('再会化科');
+  if (sanFangAllStars(chart).has('文昌') || sanFangAllStars(chart).has('文曲')) bonus.push('再会昌曲');
+  if (hasSiHuaInSanFang(chart, '科')) bonus.push('再会化科');
   if (sanFangShaCount(chart, SHA_HARD) >= 3) breaking.push('煞星过多（机月同梁忌煞）');
   if (hasShaInPalace(ming, SHA_HARD)) breaking.push('命宫坐煞');
 
@@ -1227,27 +1228,28 @@ function detectKongGongJieXing(_chart: ZiweiChart, ming: Palace, patterns: Patte
 
 // ────────────────── 补充传统格局（第三批）──────────────────
 
-/** 月朗天门（上格）：太阳在亥宫（亥为天门），且为白天生人（卯辰巳午未申时） */
+/** 月朗天门（上格）：太阴在亥宫（亥为天门，太阴庙地），夜生人（亥子丑时）更显。
+ *  勿用太阳：太阳在亥为落陷（constants 表 sun@亥=xian），"月朗"指太阴，古籍此格以太阴亥宫庙为主。 */
 function detectYueLangTianMen(chart: ZiweiChart, patterns: Pattern[]) {
-  const sun = findStarPalace(chart, '太阳');
-  if (!sun || sun.branch !== 11) return;   // 亥宫为天门
+  const moon = findStarPalace(chart, '太阴');
+  if (!moon || moon.branch !== 11) return;   // 亥宫为天门
   const hour = chart.birthInfo.hour;
-  const isDaytime = hour >= 3 && hour <= 8;  // 卯辰巳午未申时
-  if (!isDaytime) return;
+  const isNight = hour >= 21 || hour <= 2;  // 亥子丑时（21-23点、0-2点）
+  if (!isNight) return;
 
-  const required = ['太阳在亥宫（亥为天门）', '白天生人（卯辰巳午未申时）'];
+  const required = ['太阴在亥宫（亥为天门，太阴庙地）', '夜生人（亥子丑时）'];
   const bonus: string[] = [];
   const breaking: string[] = [];
-  const moon = findStarPalace(chart, '太阴');
-  if (moon && moon.branch === sun.branch) breaking.push('日月同宫（破月朗天门）');
+  const sun = findStarPalace(chart, '太阳');
+  if (sun && sun.branch === moon.branch) breaking.push('日月同宫（破月朗天门）');
   if (sanFangShaCount(chart, ['擎羊', '陀罗']) >= 1) breaking.push('羊陀会照（破格）');
-  if (isBright(sun, '太阳')) bonus.push('太阳庙旺入辉');
+  if (isBright(moon, '太阴')) bonus.push('太阴庙旺入辉');
 
   patterns.push({
     name: '月朗天门',
     level: breaking.length ? 'good' : 'excellent',
-    description: '太阳在亥宫（亥为天门），且为白天生人，主大贵、文章显达。太阳虽临亥宫，得昼生人辅，反成大贵之格，主名利双收、文名远播。',
-    palaces: [sun.name],
+    description: '太阴在亥宫（亥为天门，太阴庙地），且为夜生人，主大贵、文章显达。太阴亥宫得夜生人辅，反成大贵之格，主名利双收、文名远播。',
+    palaces: [moon.name],
     conditions: { required, bonus, breaking },
     source: '《紫微斗数全书·月朗天门》',
   });

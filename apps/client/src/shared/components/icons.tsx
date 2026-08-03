@@ -68,3 +68,9 @@ export const DownloadIcon = createIcon('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-
 export const UploadIcon = createIcon('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12');
 
 export const HeartIcon = createIcon('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z');
+
+export const HistoryIcon = createIcon('M3 12a9 9 0 1 1 9 9M12 7v5l4 2');
+
+export const SaveIcon = createIcon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2zM12 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6z');
+
+export const RefreshIcon = createIcon('M23 4v6h-6M1 20v-6h6m13-4a10 10 0 0 1-19.15 2.85M6.8 17.6A10 10 0 0 1 22.7 11');

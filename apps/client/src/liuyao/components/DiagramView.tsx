@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { DiagramRow } from './DiagramRow';
+import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 import type { SixMemberInfo } from '@/shared/hexagram/core';
 import type {
   GodEvilResult,
@@ -56,6 +57,7 @@ export function DiagramView({
   return (
     <div className={clsx(
       'flex-1 flex flex-col rounded border p-1.5 min-w-0',
+      !IS_NATIVE_PHONE && 'lg:aspect-square',
       highlight ? 'border-zw-gold bg-zw-bg-secondary' : 'border-zw-border bg-zw-bg-secondary'
     )}>
       <div className="text-center text-[0.625rem] font-bold text-zw-gold mb-1 shrink-0">{title}</div>

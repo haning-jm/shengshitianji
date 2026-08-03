@@ -14,7 +14,7 @@ export function ProfessionalReport({ report }: { report: ProfessionalHehunReport
 
   return (
     <div className="space-y-2">
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', alignItems: 'start' }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 items-start">
         <div>
           <div className=" text-[0.6875rem] font-medium text-zw-text-primary mb-1 text-center">乾造（男命）</div>
           <BaziChartBoard chart={report.maleChart} />

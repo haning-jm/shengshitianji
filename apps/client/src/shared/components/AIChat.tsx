@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAIQuota } from '@/shared/hooks/useAIQuota';
+import { useAIQuota, type InterpretVerify } from '@/shared/hooks/useAIQuota';
 import { AiContent } from '@/shared/components/AiContent';
 import { PayModal } from '@/shared/components/PayModal';
 import { RegisterModal } from '@/shared/components/RegisterModal';
 import { UserQuestionInput } from '@/shared/components/UserQuestionInput';
-import { ModelConfigModal } from '@/shared/components/ModelConfigModal';
+
 import { useAIStore } from '@/shared/store/aiStore';
 import { isRegistered } from '@/shared/api/auth';
 
@@ -37,6 +37,11 @@ export interface AIChatProps {
   refreshKey?: unknown;
   /** 起卦后、提问前的占位介绍内容，提问后自动消失 */
   placeholder?: React.ReactNode;
+  /**
+   * 可选：解读完成后的内容校验回调（如紫微校验 AI 引用的宫干支/四化是否出自命盘数据）。
+   * 返回警告文本时会在解读末尾追加【数据校验提示】，无问题返回 null。
+   */
+  verifyResult?: InterpretVerify;
 }
 
 export function AIChat({
@@ -51,12 +56,12 @@ export function AIChat({
   modelId,
   refreshKey,
   placeholder,
+  verifyResult,
 }: AIChatProps) {
   const { interpretation, loading, hasChunkRef, showPay, setShowPay, interpret, reset } = useAIQuota(onQuotaChanged);
   const [question, setQuestion] = useState('');
   const [error, setError] = useState('');
   const [showRegister, setShowRegister] = useState(false);
-  const [showModelConfig, setShowModelConfig] = useState(false);
   const prevLoadingRef = useRef(false);
 
   // 本地模型配置：props 传入的 providerId/modelId 优先，其次使用用户配置的激活模型
@@ -96,7 +101,7 @@ export function AIChat({
         return;
       }
       setQuestion('');
-      interpret(interpretType, data.payload, data.question, { providerId: effectiveProviderId, modelId: effectiveModelId });
+      interpret(interpretType, data.payload, data.question, { providerId: effectiveProviderId, modelId: effectiveModelId }, verifyResult);
     } catch (e) {
       setError(e instanceof Error ? e.message : '发送失败');
     }
@@ -116,14 +121,6 @@ export function AIChat({
       ) : (
         <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
           <div className="relative flex-1 min-h-0 flex flex-col">
-            <button
-              onClick={() => setShowModelConfig(true)}
-              title="配置 AI 模型"
-              className="absolute top-0 right-0 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] text-zw-text-tertiary border border-zw-border bg-zw-bg-primary hover:text-zw-gold hover:border-zw-gold/40 transition-colors"
-            >
-              模型
-              {activeModel && <span className="w-1.5 h-1.5 rounded-full bg-zw-gold" />}
-            </button>
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-1">
               {showWaiting && (
                 <div className="flex items-center gap-2 text-xs text-zw-text-tertiary py-2">
@@ -176,9 +173,6 @@ export function AIChat({
         />
       )}
 
-      {showModelConfig && (
-        <ModelConfigModal onClose={() => setShowModelConfig(false)} />
-      )}
     </div>
   );
 }

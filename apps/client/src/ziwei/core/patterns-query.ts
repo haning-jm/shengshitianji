@@ -15,7 +15,7 @@
  *  - 倪海厦《天纪》紫微斗数讲义
  */
 
-import type { ZiweiChart, Palace, Star } from './types';
+import type { ZiweiChart, Palace, Star, SiHua } from './types';
 
 // ────────────────── 类型 ──────────────────
 export interface PatternCondition {
@@ -117,6 +117,13 @@ export function getStarSiHua(palace: Palace, starName: string): Star['siHua'] | 
   const star = findStar(palace, starName);
   // P1-8修复：运限盘格局识别需同时检查 runtimeSiHua（运限四化）
   return star?.siHua ?? star?.runtimeSiHua;
+}
+/** 命宫三方四正内是否存在某类四化（禄/权/科/忌）——查星曜 siHua/runtimeSiHua。
+ *  勿用星名集合判断（sanFangAllStars 只含星名，"化禄"等永远不在集合内）。 */
+export function hasSiHuaInSanFang(chart: ZiweiChart, siHuaType: SiHua): boolean {
+  return getSanFangPalaces(chart).some(p =>
+    p.stars.some(s => s.siHua === siHuaType || s.runtimeSiHua === siHuaType),
+  );
 }
 
 // ────────────────── P2-13 修复：夹命通用检测函数 ──────────────────

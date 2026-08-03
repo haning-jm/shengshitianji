@@ -20,12 +20,6 @@ interface DivineInputProps {
 
 type ActiveMethod = MeiHuaMethodId | 'coin';
 
-// 八字起卦下拉选项
-const BIRTH_YEARS = Array.from({ length: 91 }, (_, i) => 1940 + i);
-const BIRTH_MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-const BIRTH_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-const BIRTH_HOURS = Array.from({ length: 24 }, (_, i) => i);
-
 export function DivineInput({ mode, locked }: DivineInputProps) {
   const { divine, divineMeiHua, setCurrentMeihuaMethod } = useHexagramStore();
   const [activeMethod, setActiveMethod] = useState<ActiveMethod>(
@@ -68,10 +62,6 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
   const [singleNumber, setSingleNumber] = useState<string>('');
 
   // 新方法输入状态
-  const [birthYear, setBirthYear] = useState<string>('1980');
-  const [birthMonth, setBirthMonth] = useState<string>('1');
-  const [birthDay, setBirthDay] = useState<string>('1');
-  const [birthHour, setBirthHour] = useState<string>('0');
   const [extObjText, setExtObjText] = useState<string>('');
   const [singleChar, setSingleChar] = useState<string>('');
   const [multiCharText, setMultiCharText] = useState<string>('');
@@ -109,32 +99,6 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
       monthNum: lunarInfo.monthNum,
       dayNum: lunarInfo.dayNum,
       hourBranchNum: lunarInfo.timeNum,
-    });
-  };
-
-  // 新方法：终身生辰卦
-  const handleBirthDivine = () => {
-    const year = parseInt(birthYear);
-    const month = parseInt(birthMonth);
-    const day = parseInt(birthDay);
-    const hour = parseInt(birthHour);
-    if (isNaN(year) || isNaN(month) || isNaN(day) || isNaN(hour)) {
-      setError('请输入完整的年月日时');
-      return;
-    }
-    if (month < 1 || month > 12) { setError('月份应在1-12之间'); return; }
-    if (day < 1 || day > 31) { setError('日期应在1-31之间'); return; }
-    if (hour < 0 || hour > 23) { setError('时辰应在0-23之间'); return; }
-    const date = new Date(year, month - 1, day, hour);
-    if (isNaN(date.getTime())) { setError('日期无效'); return; }
-    const lunarInfo = getLunarInfo(date);
-    setError(null);
-    handleNewDivine('lifetime-birth', {
-      yearBranchNum: lunarInfo.yearBranchNum,
-      monthNum: lunarInfo.monthNum,
-      dayNum: lunarInfo.dayNum,
-      hourBranchNum: lunarInfo.timeNum,
-      isLifetime: true,
     });
   };
 
@@ -235,7 +199,6 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
 
   const methodHandlers: Record<string, { handler: () => void; label: string }> = {
     'year-month-time': { handler: handleDateTimeDivine, label: '起卦' },
-    'lifetime-birth': { handler: handleBirthDivine, label: '起卦' },
     'single-number': { handler: handleSingleNumberDivine, label: '起卦' },
     'two-number': { handler: handleTwoNumberDivine, label: '起卦' },
     'three-number': { handler: handleThreeNumberDivine, label: '起卦' },
@@ -277,47 +240,6 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
             {/* === 时间起卦 === */}
             {activeMethod === 'year-month-time' && (
               <span className="text-[0.625rem] text-zw-text-tertiary">以当前时间年月日时起卦</span>
-            )}
-
-            {activeMethod === 'lifetime-birth' && (
-              <div className="flex items-center gap-0.5">
-                <span className="text-[0.5625rem] text-zw-text-tertiary shrink-0">年</span>
-                <select
-                  value={birthYear}
-                  onChange={e => setBirthYear(e.target.value)}
-                  disabled={locked}
-                  className="bg-zw-bg-primary border border-zw-border rounded px-1 py-1 text-[0.625rem] text-zw-text-primary disabled:opacity-50"
-                >
-                  {BIRTH_YEARS.map(y => <option key={y} value={String(y)}>{y}</option>)}
-                </select>
-                <span className="text-[0.5625rem] text-zw-text-tertiary shrink-0">月</span>
-                <select
-                  value={birthMonth}
-                  onChange={e => setBirthMonth(e.target.value)}
-                  disabled={locked}
-                  className="bg-zw-bg-primary border border-zw-border rounded px-1 py-1 text-[0.625rem] text-zw-text-primary disabled:opacity-50"
-                >
-                  {BIRTH_MONTHS.map(m => <option key={m} value={String(m)}>{m}</option>)}
-                </select>
-                <span className="text-[0.5625rem] text-zw-text-tertiary shrink-0">日</span>
-                <select
-                  value={birthDay}
-                  onChange={e => setBirthDay(e.target.value)}
-                  disabled={locked}
-                  className="bg-zw-bg-primary border border-zw-border rounded px-1 py-1 text-[0.625rem] text-zw-text-primary disabled:opacity-50"
-                >
-                  {BIRTH_DAYS.map(d => <option key={d} value={String(d)}>{d}</option>)}
-                </select>
-                <span className="text-[0.5625rem] text-zw-text-tertiary shrink-0">时</span>
-                <select
-                  value={birthHour}
-                  onChange={e => setBirthHour(e.target.value)}
-                  disabled={locked}
-                  className="bg-zw-bg-primary border border-zw-border rounded px-1 py-1 text-[0.625rem] text-zw-text-primary disabled:opacity-50"
-                >
-                  {BIRTH_HOURS.map(h => <option key={h} value={String(h)}>{h}</option>)}
-                </select>
-              </div>
             )}
 
             {/* === 数字起卦 === */}
@@ -512,7 +434,7 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
                   disabled={locked || !coinValues.every(v => v !== null)}
                   className="flex-1 py-1 bg-zw-accent text-white rounded text-[0.625rem] hover:bg-zw-accent/80 disabled:opacity-50"
                 >
-                  起卦
+                  手动起卦
                 </button>
                 <button
                   onClick={handleRandomCoin}

@@ -53,29 +53,34 @@ export function MingPanTabs({ chart, selectedPalace, selectedStar }: MingPanTabs
         })}
       </div>
       <div className="flex-1 min-h-0 overflow-hidden">
-        {activeTab === 'ai' && (
+        {/* 解读面板保持挂载（display 切换），避免切走标签时卸载 AI 组件中断流式解读 */}
+        <div style={{ display: activeTab === 'ai' ? 'block' : 'none' }} className="h-full">
           <div className="h-full p-3">
             <ZiweiAIChat chart={chart} />
           </div>
-        )}
-        {activeTab === 'patterns' && <PatternsPanel chart={chart} />}
-        {activeTab === 'palace' && (
-          <div className="h-full overflow-y-auto">
-            {selectedPalace ? (
-              <PalaceDetailPanel palace={selectedPalace} chart={chart} />
-            ) : (
-              <Placeholder text="点击左侧命盘宫位查看详情" />
+        </div>
+        {activeTab !== 'ai' && (
+          <>
+            {activeTab === 'patterns' && <PatternsPanel chart={chart} />}
+            {activeTab === 'palace' && (
+              <div className="h-full overflow-y-auto">
+                {selectedPalace ? (
+                  <PalaceDetailPanel palace={selectedPalace} chart={chart} />
+                ) : (
+                  <Placeholder text="点击左侧命盘宫位查看详情" />
+                )}
+              </div>
             )}
-          </div>
-        )}
-        {activeTab === 'star' && (
-          <div className="h-full overflow-y-auto">
-            {selectedStar ? (
-              <StarDetailContent star={selectedStar.star} palace={selectedStar.palace} chart={chart} />
-            ) : (
-              <Placeholder text="点击左侧命盘星曜查看详情" />
+            {activeTab === 'star' && (
+              <div className="h-full overflow-y-auto">
+                {selectedStar ? (
+                  <StarDetailContent star={selectedStar.star} palace={selectedStar.palace} chart={chart} />
+                ) : (
+                  <Placeholder text="点击左侧命盘星曜查看详情" />
+                )}
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </div>

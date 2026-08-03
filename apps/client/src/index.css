@@ -351,6 +351,15 @@ html, body, #root {
   color: var(--zw-text-primary);
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 输入框允许选择文字 */
+input, textarea, select {
+  -webkit-user-select: auto;
+  user-select: auto;
 }
 
 #root {
@@ -519,6 +528,11 @@ button {
   .text-\[0\.5rem\] { font-size: 0.625rem !important; }
   .text-\[0\.5625rem\] { font-size: 0.6875rem !important; }
   .text-\[0\.625rem\] { font-size: 0.75rem !important; }
+
+  /* 命盘宫格内字号不提升（宫格尺寸有限，放大字号会导致文字溢出） */
+  .chart-board .text-\[0\.5rem\] { font-size: 0.5rem !important; }
+  .chart-board .text-\[0\.5625rem\] { font-size: 0.5625rem !important; }
+  .chart-board .text-\[0\.625rem\] { font-size: 0.625rem !important; }
 
   /* 错误提示横幅不遮挡顶部 Tab 栏（下移 + 不拦截点击） */
   .app-error-banner { top: 2.5rem !important; pointer-events: none !important; }

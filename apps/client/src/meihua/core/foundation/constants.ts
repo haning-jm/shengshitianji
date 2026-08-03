@@ -224,7 +224,6 @@ export const STATIC_OBJECT_TO_TRIGRAM: Record<string, string> = {
 // ==================== 起卦方法注册表 ====================
 export const MEIHUA_METHOD_REGISTRY = [
   { id: 'year-month-time', label: '年月日时', category: '时间起卦' },
-  { id: 'lifetime-birth', label: '八字起卦', category: '时间起卦' },
   { id: 'single-number', label: '单数起卦', category: '数字起卦' },
   { id: 'two-number', label: '两数起卦', category: '数字起卦' },
   { id: 'three-number', label: '三数起卦', category: '数字起卦' },

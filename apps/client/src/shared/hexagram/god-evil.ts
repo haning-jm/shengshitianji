@@ -244,8 +244,7 @@ function getXiaoHao(yearBranch: string): string {
  * @param monthBranch 月令地支
  * @param dayBranch 日建地支
  * @param yearBranch 年支
- * @param timeBranch 时支
- * @param worldIndex 世爻位置
+ * @param dayStem 日干
  * @returns 每爻对应的神煞数组
  */
 export function getGodEvil(
@@ -253,50 +252,48 @@ export function getGodEvil(
   monthBranch: string,
   dayBranch: string,
   yearBranch: string,
-  _hourBranch: string,
-  _worldIndex: number,
   dayStem: string,
 ): GodEvilResult[][] {
   // 日神煞（基于日支和日干）
-  const dayGodEvils: { name: string; branch: string }[] = [
-    { name: '驿马', branch: getYiMa(dayBranch) },
-    { name: '桃花', branch: getTaoHua(dayBranch) },
-    { name: '华盖', branch: getHuaGai(dayBranch) },
-    { name: '将星', branch: getJiangXing(dayBranch) },
-    { name: '谋星', branch: getMouXing(dayBranch) },
-    { name: '劫煞', branch: getJieSha(dayBranch) },
-    { name: '灾煞', branch: getZaiSha(dayBranch) },
-    { name: '破碎', branch: getPoSui(dayBranch) },
-    { name: '禄神', branch: getLuShen(dayStem) },
-    { name: '羊刃', branch: getYangRen(dayStem) },
-    { name: '文昌', branch: getWenChang(dayStem) },
+  const dayGodEvils: { name: string; branch: string; nature: GodEvilResult['nature'] }[] = [
+    { name: '驿马', branch: getYiMa(dayBranch), nature: 'neutral' },
+    { name: '桃花', branch: getTaoHua(dayBranch), nature: 'neutral' },
+    { name: '华盖', branch: getHuaGai(dayBranch), nature: 'neutral' },
+    { name: '将星', branch: getJiangXing(dayBranch), nature: 'good' },
+    { name: '谋星', branch: getMouXing(dayBranch), nature: 'good' },
+    { name: '劫煞', branch: getJieSha(dayBranch), nature: 'bad' },
+    { name: '灾煞', branch: getZaiSha(dayBranch), nature: 'bad' },
+    { name: '破碎', branch: getPoSui(dayBranch), nature: 'bad' },
+    { name: '禄神', branch: getLuShen(dayStem), nature: 'good' },
+    { name: '羊刃', branch: getYangRen(dayStem), nature: 'bad' },
+    { name: '文昌', branch: getWenChang(dayStem), nature: 'good' },
   ];
 
   // 贵人（昼夜）
   const guiRens = getGuiRen(dayStem);
-  guiRens.forEach(b => dayGodEvils.push({ name: '贵人', branch: b }));
+  guiRens.forEach(b => dayGodEvils.push({ name: '贵人', branch: b, nature: 'good' }));
 
   // 月神煞
-  const monthGodEvils: { name: string; branch: string }[] = [
-    { name: '天医', branch: getTianYi(monthBranch) },
-    { name: '地医', branch: getDiYi(monthBranch) },
-    { name: '天马', branch: getTianMa(monthBranch) },
-    { name: '生气', branch: getShengQi(monthBranch) },
-    { name: '死气', branch: getSiQi(monthBranch) },
-    { name: '血支', branch: getXueZhi(monthBranch) },
-    { name: '天喜', branch: getTianXi(monthBranch) },
+  const monthGodEvils: { name: string; branch: string; nature: GodEvilResult['nature'] }[] = [
+    { name: '天医', branch: getTianYi(monthBranch), nature: 'good' },
+    { name: '地医', branch: getDiYi(monthBranch), nature: 'good' },
+    { name: '天马', branch: getTianMa(monthBranch), nature: 'good' },
+    { name: '生气', branch: getShengQi(monthBranch), nature: 'good' },
+    { name: '死气', branch: getSiQi(monthBranch), nature: 'bad' },
+    { name: '血支', branch: getXueZhi(monthBranch), nature: 'bad' },
+    { name: '天喜', branch: getTianXi(monthBranch), nature: 'good' },
   ];
 
   // 年神煞
   const { gu, gua } = getGuGua(yearBranch);
-  const yearGodEvils: { name: string; branch: string }[] = [
-    { name: '孤辰', branch: gu },
-    { name: '寡宿', branch: gua },
-    { name: '病符', branch: getBingFu(yearBranch) },
-    { name: '丧门', branch: getSangMen(yearBranch) },
-    { name: '吊客', branch: getDiaoKe(yearBranch) },
-    { name: '大耗', branch: getDaHao(yearBranch) },
-    { name: '小耗', branch: getXiaoHao(yearBranch) },
+  const yearGodEvils: { name: string; branch: string; nature: GodEvilResult['nature'] }[] = [
+    { name: '孤辰', branch: gu, nature: 'bad' },
+    { name: '寡宿', branch: gua, nature: 'bad' },
+    { name: '病符', branch: getBingFu(yearBranch), nature: 'bad' },
+    { name: '丧门', branch: getSangMen(yearBranch), nature: 'bad' },
+    { name: '吊客', branch: getDiaoKe(yearBranch), nature: 'bad' },
+    { name: '大耗', branch: getDaHao(yearBranch), nature: 'bad' },
+    { name: '小耗', branch: getXiaoHao(yearBranch), nature: 'bad' },
   ];
 
   const allGodEvils = [...dayGodEvils, ...monthGodEvils, ...yearGodEvils];
