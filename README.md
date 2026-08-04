@@ -84,6 +84,12 @@ AI 解读统一走 `/interpret` 流式接口：
 
 欢迎提交 Issue 与 Pull Request。参与前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（代码规范与提交流程）和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)（社区行为准则）。
 
+## 赞助支持
+
+如果这个项目对你有帮助，欢迎扫码赞助支持，感谢每一位支持者！
+
+<img src="docs/qrcode.png" alt="赞助二维码" width="200" />
+
 ## 许可
 
 详见 LICENSE 文件。
