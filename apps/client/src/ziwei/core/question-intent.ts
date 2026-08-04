@@ -27,6 +27,8 @@ export interface QuestionIntent {
   granularity: 'none' | 'daxian' | 'liunian' | 'liuyue' | 'liuri' | 'liushi';
   /** 最细粒度层级（layers 末项），供服务端 questionView 使用 */
   questionView: TimeView;
+  /** 识别到农历日期表达时保留原始农历年月日（流月/流日/流时层名标注农历用）；否则为 null */
+  lunar: { year: number; month: number; day?: number } | null;
 }
 
 export interface ParseContext {
@@ -55,6 +57,8 @@ interface ParsedTime {
   hasLiunianKeyword?: boolean; // 泛指"流年"
   /** 识别到农历日期表达（初X/廿X/三十 或 农历/阴历 关键词）时为 true，下游须转公历排盘 */
   isLunar?: boolean;
+  /** 原始农历日期（识别到农历表达时保留，用于层名标注农历，便于用户核对） */
+  lunar?: { year: number; month: number; day?: number };
 }
 
 /** 干支（如"甲辰"）→ 最近 reference 年份的公历年 */
@@ -134,6 +138,34 @@ function parseLunarMonthText(q: string): number | null {
   if (month == null) return null;
   // 闰月用负数表示（lunar-javascript 约定：Lunar.fromYmd 闰月 month 传负数）
   return isLeap ? -month : month;
+}
+
+// ─── 农历显示工具（层名标注农历日期，便于用户核对"农历六月初一"对应哪个流日盘） ───
+const CN_MONTH_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+/** 农历月（1-12，负数=闰月）→ "正月"/"六月"/"闰四月" */
+export function lunarMonthName(month: number): string {
+  const leap = month < 0 ? '闰' : '';
+  const m = Math.abs(month);
+  return `${leap}${m === 1 ? '正月' : `${CN_MONTH_NUM[m]}月`}`;
+}
+
+/** 农历日（1-30）→ "初一"/"初九"/"十五"/"廿三"/"三十" */
+export function lunarDayName(day: number): string {
+  if (day <= 0 || day > 30) return `${day}`;
+  if (day === 10) return '初十';
+  if (day === 20) return '二十';
+  if (day === 30) return '三十';
+  if (day < 10) return `初${CN_MONTH_NUM[day]}`;
+  if (day < 20) return `十${CN_MONTH_NUM[day - 10]}`;
+  return `廿${CN_MONTH_NUM[day - 20]}`;
+}
+
+/** 农历日期标注："农历六月初一"/"农历六月"（未指定日时只显示月） */
+export function formatLunarDate(lunar: { year: number; month: number; day?: number }): string {
+  const month = lunarMonthName(lunar.month);
+  const day = lunar.day != null ? lunarDayName(lunar.day) : '';
+  return `农历${month}${day}`;
 }
 
 /** 中文数字（一~九十九）→ 数字；无法解析返回 null。用于"十年后""三十年后"等。 */
@@ -421,6 +453,8 @@ export function parseQuestionIntent(question: string, ctx: ParseContext): Questi
   if (parsed.isLunar && parsed.month != null) {
     const lunarYear = parsed.year ?? refYear;
     const lunarDay = parsed.day ?? 1;
+    // 保留原始农历信息用于层名标注（闰月保留负数月），无论转换是否成功
+    parsed.lunar = { year: lunarYear, month: parsed.month, ...(parsed.day != null ? { day: parsed.day } : {}) };
     try {
       const solar = Lunar.fromYmd(lunarYear, parsed.month, lunarDay).getSolar();
       parsed.year = solar.getYear();
@@ -512,5 +546,5 @@ export function parseQuestionIntent(question: string, ctx: ParseContext): Questi
 
   const questionView = layers[layers.length - 1] ?? 'mingpan';
 
-  return { layers, params, granularity, questionView };
+  return { layers, params, granularity, questionView, lunar: parsed.lunar ?? null };
 }

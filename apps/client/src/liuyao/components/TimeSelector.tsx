@@ -11,9 +11,9 @@ export function TimeSelector({ mode, locked }: TimeSelectorProps) {
   const { owner, gender, setOwner, setGender } = useHexagramStore();
   const [now, setNow] = useState(new Date());
 
-  // 实时更新当前时间（数字时钟）
+  // 实时更新当前时间（数字时钟），分钟级刷新即可，避免了每秒进行重型农历计算
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
   }, []);
 

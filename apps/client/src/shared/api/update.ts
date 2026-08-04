@@ -1,4 +1,5 @@
 import { request } from './client';
+import { ENDPOINTS } from './endpoints';
 
 export interface PlatformInfo {
   version: string;
@@ -17,5 +18,5 @@ export interface AppVersionInfo {
 }
 
 export async function getAppVersion(): Promise<AppVersionInfo> {
-  return request<AppVersionInfo>('/version');
+  return request<AppVersionInfo>(ENDPOINTS.version);
 }

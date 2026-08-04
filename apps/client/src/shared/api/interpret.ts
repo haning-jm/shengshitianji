@@ -1,9 +1,22 @@
 import { API_BASE_URL, getOnUnauthorized } from './client';
 import { isTauri } from '@/shared/platform/platform';
+import { ENDPOINTS } from './endpoints';
+
+/** 服务端流式响应中的单条 SSE data 项（不含 [DONE] 结束标记） */
+interface InterpretStreamItem {
+  /** 正常输出文本片段 */
+  chunk?: string;
+  /** 输出被中断时的降级提示（内容不完整，随 [DONE] 统一交付） */
+  warning?: string;
+  /** 服务端错误信息 */
+  error?: string;
+}
 
 export interface InterpretCallbacks {
   onChunk: (chunk: string) => void;
   onDone?: () => void;
+  /** 服务端中途异常但已有部分输出时下发：内容可能不完整，保留内容仅提示 */
+  onWarning?: (warning: string) => void;
   signal?: AbortSignal;
 }
 
@@ -38,12 +51,11 @@ export async function streamInterpret(
   // 桌面端（Tauri）：WebView2 fetch 可能受系统代理限制导致 SSE 超时，
   // 改走 Rust reqwest 流式代理（http_fetch_stream，已带 .no_proxy()）
   if (isTauri()) {
-    return streamInterpretViaTauri(`${API_BASE_URL}/interpret`, headers, body, callbacks);
+    return streamInterpretViaTauri(`${API_BASE_URL}${ENDPOINTS.interpret}`, headers, body, callbacks);
   }
 
-  // 内部超时控制器，与外部传入的 signal 合并。
-  // 时长 180s 与后端 LLM_TIMEOUT_SECONDS(180s)、nginx SSE 超时对齐，
-  // 长解读（数千字）生成可能超过 120s，过短的全局超时会在内容完成前掐断。
+  // 请求阶段超时：仅覆盖 fetch 建立连接 + 服务端返回响应头（正常 <2s）。
+  // 流式读取阶段另有独立总超时(320s)与 stall 计时，见下方读流逻辑。
   const timeoutController = new AbortController();
   const timeoutId = setTimeout(() => timeoutController.abort(), 180_000);
   // 若外部传入 signal，则其触发 abort 时同步取消内部 controller
@@ -59,7 +71,7 @@ export async function streamInterpret(
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/interpret`, {
+    response = await fetch(`${API_BASE_URL}${ENDPOINTS.interpret}`, {
       method: 'POST',
       headers,
       body,
@@ -111,16 +123,25 @@ export async function streamInterpret(
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
   let receivedDone = false;
+  let warning = '';
 
-  // 150 秒无数据视为卡住：预留服务端 LLM 空响应自动重试 + 推理模型首 token
-  // 延迟时间，避免长解读在服务端正常生成期间被客户端提前中断
-  const STALL_TIMEOUT_MS = 150_000;
+  // 315 秒无数据视为卡住：须大于服务端 LLM 读超时(300s)——上游一停顿，服务端会在
+  // 300s 时补发 error/[DONE] 触发本端收到数据重置计时，故只要服务端存活 stall 不触发；
+  // stall 仅在服务端彻底挂死时才生效，避免"AI 响应超时"误伤正常长生成。
+  const STALL_TIMEOUT_MS = 315_000;
   let stallTimer: ReturnType<typeof setTimeout> | null = null;
   const resetStallTimer = () => {
     if (stallTimer) clearTimeout(stallTimer);
     stallTimer = setTimeout(() => controller.abort(), STALL_TIMEOUT_MS);
   };
   resetStallTimer(); // 开始计时
+
+  // 读流阶段总超时：浏览器分支此前在响应头到达后清除了 180s 请求超时，读流阶段
+  // 仅剩 stall（无数据才触发），生成超长时（持续有数据）无任何上限。320s 兜底防
+  // 悬挂，且 > 服务端 300s（保证服务端优雅终止先到）、< nginx 330s。
+  const TOTAL_READ_TIMEOUT_MS = 320_000;
+  let totalReadTimer: ReturnType<typeof setTimeout> | null = null;
+  totalReadTimer = setTimeout(() => controller.abort(), TOTAL_READ_TIMEOUT_MS);
 
   try {
     while (true) {
@@ -138,10 +159,11 @@ export async function streamInterpret(
         const data = trimmed.slice(6).trim();
         if (data === '[DONE]') {
           receivedDone = true;
+          if (warning) callbacks.onWarning?.(warning);
           callbacks.onDone?.();
           return;
         }
-        let parsed: any;
+        let parsed: InterpretStreamItem;
         try {
           parsed = JSON.parse(data);
         } catch {
@@ -149,6 +171,8 @@ export async function streamInterpret(
         }
         if (parsed.chunk) {
           callbacks.onChunk(parsed.chunk);
+        } else if (parsed.warning) {
+          warning = parsed.warning; // 内容不完整提示，随 [DONE] 统一在末尾交付
         } else if (parsed.error) {
           throw new Error(parsed.error); // 此 throw 会传播到外层 catch
         }
@@ -166,6 +190,7 @@ export async function streamInterpret(
     throw error instanceof Error ? error : new Error(String(error));
   } finally {
     if (stallTimer) clearTimeout(stallTimer);
+    if (totalReadTimer) clearTimeout(totalReadTimer);
     reader.releaseLock();
     controller.abort();
   }
@@ -182,7 +207,8 @@ export async function streamInterpret(
  * fetch 网络限制，配合 .no_proxy() 避免系统代理导致 SSE 流式超时）。
  *
  * 事件语义（与浏览器分支对齐）：
- *  - chunk 事件透传单条 SSE data（服务端为 {"chunk":"..."} / {"error":"..."} 或 [DONE]）
+ *  - chunk 事件透传单条 SSE data（服务端为 {"chunk":"..."} / {"warning":"..."} / {"error":"..."} 或 [DONE]）
+ *  - warning 事件 → 内容不完整提示，随 done 在末尾统一交付
  *  - done 事件 → onDone 后 resolve
  *  - error 事件（HTTP 非 2xx / 流读取失败，含 {status,detail}）→ 401 清登录态，其余抛错
  *  - invoke 抛错（连接失败/代理问题/Rust 侧超时）→ 透传错误文本
@@ -205,6 +231,8 @@ async function streamInterpretViaTauri(
   // 是否收到服务端 [DONE] 结束标记：Rust 在 EOF 时兜底发 done 事件，
   // 若从未收到 [DONE] 说明上游断流/中间层截断，不能静默当作成功
   let receivedDone = false;
+  // 服务端中途异常降级提示：内容可能不完整，随 done 统一在末尾交付
+  let warning = '';
 
   return new Promise<void>((resolve, reject) => {
     const settle = (fn: () => void) => {
@@ -225,17 +253,18 @@ async function streamInterpretViaTauri(
       externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
 
-    // 总超时 180s，与后端 LLM_TIMEOUT_SECONDS(180s) 对齐（Rust 侧另有 180s 总时限兜底）
+    // 总超时 320s：需 > 服务端 LLM 超时(300s) 让服务端优雅终止先到，< nginx(330s)/Rust(360s) 兜底
     timeoutId = setTimeout(() => {
       settle(() => reject(new Error('请求超时，请检查网络或代理设置')));
-    }, 180_000);
+    }, 320_000);
 
-    // 150 秒无数据视为卡住：预留服务端 LLM 空响应自动重试 + 推理模型首 token 延迟
+    // 315 秒无数据视为卡住：服务端 LLM 读超时 300s 会先补发 error/[DONE] 触发数据重置计时，
+    // stall 仅在服务端彻底挂死时才生效，避免误伤正常长生成
     const resetStallTimer = () => {
       if (stallTimer) clearTimeout(stallTimer);
       stallTimer = setTimeout(() => {
         settle(() => reject(new Error('AI 响应超时，服务端长时间无数据返回')));
-      }, 150_000);
+      }, 315_000);
     };
     resetStallTimer();
 
@@ -251,7 +280,7 @@ async function streamInterpretViaTauri(
             receivedDone = true;
             return; // Rust 已将其转为 done 事件，此处仅记录结束标记
           }
-          let parsed: any;
+          let parsed: InterpretStreamItem;
           try {
             parsed = JSON.parse(rawData);
           } catch {
@@ -259,6 +288,8 @@ async function streamInterpretViaTauri(
           }
           if (parsed.chunk) {
             callbacks.onChunk(parsed.chunk);
+          } else if (parsed.warning) {
+            warning = parsed.warning; // 内容不完整提示，随 done 统一在末尾交付
           } else if (parsed.error) {
             settle(() => reject(new Error(parsed.error)));
           }
@@ -270,6 +301,7 @@ async function streamInterpretViaTauri(
             return;
           }
           settle(() => {
+            if (warning) callbacks.onWarning?.(warning);
             callbacks.onDone?.();
             resolve();
           });

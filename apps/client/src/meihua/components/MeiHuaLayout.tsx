@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { clsx } from 'clsx';
 import { MeiHuaDiagramView } from './MeiHuaDiagramView';
 import { useHexagramStore } from '@/shared/store/hexagramStore';
 import { hexagramCore } from '@/shared/hexagram';
 import { yaoListToTrigram } from '@/meihua/core/foundation/utils';
 import { WAN_WU_LEI_XIANG } from '@/meihua/core/foundation/constants';
+import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -52,72 +53,135 @@ export function MeiHuaLayout() {
   const [showLeiXiang, setShowLeiXiang] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
+  // PC/网页端：卦象随容器宽度等比放大（与六爻一致）；手机端不缩放
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    if (IS_NATIVE_PHONE) return;
+    const wrap = wrapRef.current;
+    const content = contentRef.current;
+    if (!wrap || !content) return;
+    // 基准宽度：在 zoom=1 下测量一次，避免 ResizeObserver 回调里读到已缩放后的
+    // offsetWidth 导致 zoom 在 {f, 1} 之间来回振荡（卡片不停跳动）。
+    // 注意：mainDiagram 是常量表缓存对象，重新起卦/加载同卦卦例时引用可能不变，
+    // 因此依赖必须包含 symbols/changedDiagram/meiHuaResult 等真正变化的内容信号，
+    // 否则新卦卡片宽度变化时基准过期，zoom 偏大导致卦象溢出（显示不全）。
+    let baseWidth = 0;
+    const measureBase = () => {
+      const prevZoom = content.style.zoom;
+      content.style.zoom = '1';
+      baseWidth = content.offsetWidth;
+      content.style.zoom = prevZoom;
+    };
+    measureBase();
+    const compute = () => {
+      if (!baseWidth) return;
+      // 窄屏（笔记本/小窗口）允许缩小到 0.55 保证完整显示，宽屏放大上限 1.8
+      const f = Math.min(Math.max(wrap.clientWidth / baseWidth, 0.55), 1.8);
+      const next = Number(f.toFixed(3));
+      setZoom((prev) => (Math.abs(prev - next) < 1e-6 ? prev : next));
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [mainDiagram, changedDiagram, meiHuaResult, symbols]);
+
+  // 互卦/变卦经卦类象（useMemo 缓存，避免每次渲染重复计算）
+  // 置于早退判断之前以遵守 Hooks 规则；输出与重构前一致
+  const {
+    mutualDiagram,
+    huUpperXiang,
+    huLowerXiang,
+    huUpperLabel,
+    huLowerLabel,
+    bianUpperXiang,
+    bianLowerXiang,
+  } = useMemo(() => {
+    const mutualDiagram = hexagramCore.getDiagram(mutualSymbols);
+
+    // 互卦/变卦经卦类象
+    let huUpperXiang: string[] = [];
+    let huLowerXiang: string[] = [];
+    let huUpperLabel = '';
+    let huLowerLabel = '';
+    let bianUpperXiang: string[] = [];
+    let bianLowerXiang: string[] = [];
+    if (meiHuaResult) {
+      const { huYaoList, bianYaoList, movingLine } = meiHuaResult;
+      if (huYaoList.length >= 6) {
+        const huUpper = yaoListToTrigram(huYaoList.slice(3, 6));
+        const huLower = yaoListToTrigram(huYaoList.slice(0, 3));
+        const tiIsUpper = movingLine >= 1 && movingLine <= 3;
+        const huUpperData = WAN_WU_LEI_XIANG[huUpper.name];
+        const huLowerData = WAN_WU_LEI_XIANG[huLower.name];
+        huUpperLabel = tiIsUpper ? '体互' : '用互';
+        huLowerLabel = tiIsUpper ? '用互' : '体互';
+        huUpperXiang = huUpperData ? huUpperData.map(c => `${c.category}：${c.items.join('、')}`) : [];
+        huLowerXiang = huLowerData ? huLowerData.map(c => `${c.category}：${c.items.join('、')}`) : [];
+      }
+      if (bianYaoList.length >= 6) {
+        const bianUpper = yaoListToTrigram(bianYaoList.slice(3, 6));
+        const bianLower = yaoListToTrigram(bianYaoList.slice(0, 3));
+        const bianUpperData = WAN_WU_LEI_XIANG[bianUpper.name];
+        const bianLowerData = WAN_WU_LEI_XIANG[bianLower.name];
+        bianUpperXiang = bianUpperData ? bianUpperData.map(c => `${c.category}：${c.items.join('、')}`) : [];
+        bianLowerXiang = bianLowerData ? bianLowerData.map(c => `${c.category}：${c.items.join('、')}`) : [];
+      }
+    }
+    return {
+      mutualDiagram,
+      huUpperXiang,
+      huLowerXiang,
+      huUpperLabel,
+      huLowerLabel,
+      bianUpperXiang,
+      bianLowerXiang,
+    };
+  }, [meiHuaResult, mutualSymbols]);
+
+  // hasNewResult 保持内联派生，保留 TS 对 meiHuaResult/meiHuaInterpretation 的类型窄化
+  const hasNewResult = meiHuaResult && meiHuaInterpretation;
+
   if (!mainDiagram || symbols.length !== 6) {
     return null;
   }
 
-  const mutualDiagram = hexagramCore.getDiagram(mutualSymbols);
-  const hasNewResult = meiHuaResult && meiHuaInterpretation;
-
-  // 互卦/变卦经卦类象
-  let huUpperXiang: string[] = [];
-  let huLowerXiang: string[] = [];
-  let huUpperLabel = '';
-  let huLowerLabel = '';
-  let bianUpperXiang: string[] = [];
-  let bianLowerXiang: string[] = [];
-  if (meiHuaResult) {
-    const { huYaoList, bianYaoList, movingLine } = meiHuaResult;
-    if (huYaoList.length >= 6) {
-      const huUpper = yaoListToTrigram(huYaoList.slice(3, 6));
-      const huLower = yaoListToTrigram(huYaoList.slice(0, 3));
-      const tiIsUpper = movingLine >= 1 && movingLine <= 3;
-      const huUpperData = WAN_WU_LEI_XIANG[huUpper.name];
-      const huLowerData = WAN_WU_LEI_XIANG[huLower.name];
-      huUpperLabel = tiIsUpper ? '体互' : '用互';
-      huLowerLabel = tiIsUpper ? '用互' : '体互';
-      huUpperXiang = huUpperData ? huUpperData.map(c => `${c.category}：${c.items.join('、')}`) : [];
-      huLowerXiang = huLowerData ? huLowerData.map(c => `${c.category}：${c.items.join('、')}`) : [];
-    }
-    if (bianYaoList.length >= 6) {
-      const bianUpper = yaoListToTrigram(bianYaoList.slice(3, 6));
-      const bianLower = yaoListToTrigram(bianYaoList.slice(0, 3));
-      const bianUpperData = WAN_WU_LEI_XIANG[bianUpper.name];
-      const bianLowerData = WAN_WU_LEI_XIANG[bianLower.name];
-      bianUpperXiang = bianUpperData ? bianUpperData.map(c => `${c.category}：${c.items.join('、')}`) : [];
-      bianLowerXiang = bianLowerData ? bianLowerData.map(c => `${c.category}：${c.items.join('、')}`) : [];
-    }
-  }
-
   return (
     <div className="space-y-2">
-      {/* 卦象展示 */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap">
-        <MeiHuaDiagramView
-          title={`本卦 · ${meiHuaResult?.hexagramNames.benGua || hexagramCore.getMeiHuaDiagramName(mainDiagram)}`}
-          symbols={symbols}
-          diagram={mainDiagram}
-          tiYong={gutiSchoolResult?.tiYong}
-          highlight
-        />
-
-        {mutualDiagram && (
+      {/* 卦象展示：PC/网页端随容器等比放大
+          注意：不用 justify-center + overflow-x-auto，子项溢出时 justify-center 会把
+          左侧内容裁出滚动区域且无法滚动访问（显示不全）；改用子项 m-auto 居中，
+          正常时视觉效果相同，溢出时左侧内容从 0 开始可滚动。 */}
+      <div ref={wrapRef} className="w-full flex overflow-x-auto pb-1">
+        <div ref={contentRef} className="flex gap-1.5 flex-nowrap shrink-0 m-auto" style={{ zoom }}>
           <MeiHuaDiagramView
-            title={`互卦 · ${meiHuaResult?.hexagramNames.huGua || hexagramCore.getMeiHuaDiagramName(mutualDiagram)}`}
-            symbols={mutualSymbols}
-            diagram={mutualDiagram}
-            tiYong={meiHuaInterpretation?.huGuaAnalysis ? { relation: meiHuaInterpretation.huGuaAnalysis.processJudgment } : undefined}
+            title={`本卦 · ${meiHuaResult?.hexagramNames.benGua || hexagramCore.getMeiHuaDiagramName(mainDiagram)}`}
+            symbols={symbols}
+            diagram={mainDiagram}
+            tiYong={gutiSchoolResult?.tiYong}
+            highlight
           />
-        )}
 
-        {changedDiagram && (
-          <MeiHuaDiagramView
-            title={`变卦 · ${meiHuaResult?.hexagramNames.bianGua || hexagramCore.getMeiHuaDiagramName(changedDiagram)}`}
-            symbols={hexagramCore.changeDiagram(symbols)}
-            diagram={changedDiagram}
-            tiYong={meiHuaInterpretation?.bianGuaAnalysis ? { relation: meiHuaInterpretation.bianGuaAnalysis.outcomeJudgment } : undefined}
-          />
-        )}
+          {mutualDiagram && (
+            <MeiHuaDiagramView
+              title={`互卦 · ${meiHuaResult?.hexagramNames.huGua || hexagramCore.getMeiHuaDiagramName(mutualDiagram)}`}
+              symbols={mutualSymbols}
+              diagram={mutualDiagram}
+              tiYong={meiHuaInterpretation?.huGuaAnalysis ? { relation: meiHuaInterpretation.huGuaAnalysis.processJudgment } : undefined}
+            />
+          )}
+
+          {changedDiagram && (
+            <MeiHuaDiagramView
+              title={`变卦 · ${meiHuaResult?.hexagramNames.bianGua || hexagramCore.getMeiHuaDiagramName(changedDiagram)}`}
+              symbols={hexagramCore.changeDiagram(symbols)}
+              diagram={changedDiagram}
+              tiYong={meiHuaInterpretation?.bianGuaAnalysis ? { relation: meiHuaInterpretation.bianGuaAnalysis.outcomeJudgment } : undefined}
+            />
+          )}
+        </div>
       </div>
 
       {/* 断卦结论 */}

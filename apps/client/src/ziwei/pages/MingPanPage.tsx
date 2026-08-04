@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { ROUTES } from '@/shared/constants/routes';
 import { useChartStore } from '@/ziwei/store/chartStore';
 import { generateHoroscopeChart } from '@/ziwei/core/horoscope';
 import type { Palace, Star } from '@/ziwei/core/types';
@@ -129,7 +130,7 @@ export function MingPanPage() {
         <h2 className="text-lg font-semibold text-zw-danger mb-2">排盘失败</h2>
         <p className="text-zw-text-secondary mb-4">{error}</p>
         <Link
-          to="/ziwei"
+          to={ROUTES.ziwei}
           className="inline-block px-4 py-2 rounded-lg text-sm font-medium bg-zw-accent text-white hover:opacity-90 transition-opacity"
         >
           返回起盘
@@ -144,7 +145,7 @@ export function MingPanPage() {
         <h2 className="text-lg font-semibold mb-2">暂无命盘</h2>
         <p className="text-zw-text-secondary mb-4">请先在起盘页输入出生信息。</p>
         <Link
-          to="/ziwei"
+          to={ROUTES.ziwei}
           className="inline-block px-4 py-2 rounded-lg bg-zw-accent text-white text-sm hover:opacity-90 transition-opacity"
         >
           去起盘

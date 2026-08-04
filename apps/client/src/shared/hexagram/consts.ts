@@ -444,24 +444,6 @@ export const getSixtyYearsCycle = (): SixtyYearsCycleItem[] => {
   return _sixtyYearsCycle;
 };
 
-export const getSortedSixtyYearsCycle = (): SixtyYearsCycleItem[] => {
-  const heavenStemKeys = Object.keys(heavenStems);
-  const earthBranchKeys = Object.keys(earthBranches);
-  return getSixtyYearsCycle().slice().sort((a, b) => {
-    const stemA = heavenStemKeys.indexOf(a.heavenStem.name);
-    const stemB = heavenStemKeys.indexOf(b.heavenStem.name);
-    if (stemA < stemB) return -1;
-    else if (stemA > stemB) return 1;
-    else {
-      const branchA = earthBranchKeys.indexOf(a.earthBranch.name);
-      const branchB = earthBranchKeys.indexOf(b.earthBranch.name);
-      if (branchA < branchB) return -1;
-      else if (branchA > branchB) return 1;
-      else return 0;
-    }
-  });
-};
-
 // ==================== 六神 ====================
 export interface SixGod {
   name: string;

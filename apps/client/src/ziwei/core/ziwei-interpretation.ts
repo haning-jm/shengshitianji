@@ -34,7 +34,7 @@ function starText(star: Star): string {
   if (star.brightnessLabel) s += `（${star.brightnessLabel}）`;
   else if (star.brightness && BRIGHTNESS_LABEL[star.brightness]) s += `（${BRIGHTNESS_LABEL[star.brightness]}）`;
   if (star.siHua) s += `[四化:化${star.siHua}]`;
-  else if (star.runtimeSiHua) s += `[运限化${star.runtimeSiHua}]`;
+  if (star.runtimeSiHua) s += `[运限化${star.runtimeSiHua}]`;
   return s;
 }
 

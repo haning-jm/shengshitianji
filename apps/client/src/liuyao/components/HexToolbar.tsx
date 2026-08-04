@@ -3,7 +3,8 @@ import { useHexagramStore } from '@/shared/store/hexagramStore';
 import { AuxiliaryToggle } from '@/liuyao/components/AuxiliaryToggle';
 import { toast } from '@/shared/components/toast';
 import { LockIcon, UnlockIcon, SettingsIcon } from '@/shared/components/icons';
-import { useIsMobileLayout } from '@/shared/components/layout/AppShell';
+import { useIsMobileLayout } from '@/shared/hooks/useIsMobileLayout';
+import { clsx } from 'clsx';
 
 export interface HexToolbarRenderProps {
   showRecords: boolean;
@@ -75,11 +76,11 @@ export function HexToolbar({ title, pageType, children }: HexToolbarProps) {
     }
   };
 
-  // 桌面端（PC + 网页）：舒展样式，带图标，无背景框
+  // 桌面端（PC + 网页）：舒展样式，带图标，无背景框；无内边距，与紫微命盘页间距一致（内容贴近导航栏）
   if (!isMobile) {
     const btnClass = 'px-3 py-1 bg-zw-bg-secondary border border-zw-border rounded text-xs text-zw-text-secondary hover:bg-zw-border transition-colors disabled:opacity-50 flex items-center gap-1.5';
     return (
-      <div className="h-full flex flex-col p-4 gap-3">
+      <div className="h-full flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold text-zw-gold">{title}</h1>
           <div className="flex items-center gap-2">
@@ -95,7 +96,7 @@ export function HexToolbar({ title, pageType, children }: HexToolbarProps) {
             <button
               onClick={() => setLocked(!locked)}
               aria-label={locked ? '解锁卦象' : '锁定卦象'}
-              className={[btnClass, locked ? 'border-zw-gold/60 text-zw-gold bg-zw-gold/10' : ''].join(' ')}
+              className={clsx(btnClass, locked ? 'border-zw-gold/60 text-zw-gold bg-zw-gold/10' : '')}
             >
               {locked ? <LockIcon className="w-3.5 h-3.5" /> : <UnlockIcon className="w-3.5 h-3.5" />}
             </button>

@@ -13,9 +13,6 @@ export interface TrigramInfo {
   wuxing: string;   // 金木水火土
 }
 
-// 重新导出 foundation/utils 中的 TrigramInfo（保持一致）
-export type { TrigramInfo as TrigramInfoFromUtils } from './foundation/utils';
-
 // ==================== 统一输出结构体 ====================
 
 /** 起卦结果（所有起卦方法返回一致） */

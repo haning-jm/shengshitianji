@@ -157,9 +157,10 @@ pub async fn http_fetch_stream(
     let client = reqwest::Client::builder()
         .no_proxy()
         .connect_timeout(std::time::Duration::from_secs(30))
-        // 总时限需大于服务端 LLM_TIMEOUT_SECONDS(180s)：若恰好相等，
-        // 服务端 LLM 超时后补发 error/[DONE] 前 Rust 可能先掐断连接，掩盖真实错误
-        .timeout(std::time::Duration::from_secs(240))
+        // 总时限需大于服务端 LLM_TIMEOUT_SECONDS(300s) 与 nginx(330s)：
+        // 若恰好相等，服务端 LLM 超时后补发 error/[DONE] 前 Rust 可能先掐断连接，
+        // 掩盖真实错误；同时大于前端 JS 总超时(320s)，JS 侧可先给出友好错误
+        .timeout(std::time::Duration::from_secs(360))
         .danger_accept_invalid_certs(false)
         .build()
         .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
@@ -243,6 +244,14 @@ pub async fn http_fetch_stream(
             }
             let data = &line[6..];
             if data == "[DONE]" {
+                // 先透传 [DONE] 结束标记（chunk 事件），再发 done 事件。
+                // 前端 JS 以此判定"服务端正常结束"（receivedDone=true）；
+                // 而本函数在 EOF（无 [DONE]）时只发 done 不发 chunk，
+                // 前端据此区分"完整返回"与"上游断流"，避免半截内容被静默当作成功。
+                let _ = on_event.send(SseEvent {
+                    event: "chunk".to_string(),
+                    data: "[DONE]".to_string(),
+                });
                 let _ = on_event.send(SseEvent {
                     event: "done".to_string(),
                     data: String::new(),

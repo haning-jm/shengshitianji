@@ -1,5 +1,6 @@
 import type { GodEvilResult } from '@/shared/hexagram/types';
 import type { SixMemberInfo } from '@/shared/hexagram/core';
+import { clsx } from 'clsx';
 
 interface GodEvilBarProps {
   godEvils: GodEvilResult[][];
@@ -25,12 +26,12 @@ export function GodEvilBar({ godEvils, sixMembers }: GodEvilBarProps) {
               {yaoEvils.map((g, j) => (
                 <span
                   key={j}
-                  className={[
+                  className={clsx(
                     'px-0.5 rounded bg-zw-bg-primary',
                     g.nature === 'good' ? 'text-zw-success'
                       : g.nature === 'bad' ? 'text-zw-danger'
                       : 'text-zw-warning',
-                  ].join(' ')}
+                  )}
                 >
                   {g.name}
                 </span>

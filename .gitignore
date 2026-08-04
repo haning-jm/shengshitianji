@@ -32,6 +32,7 @@ Thumbs.db
 *.keystore
 *.jks
 
-# 内部文档（apps/client/docs 为历史遗留）
+# 内部文档（apps/client/docs 为历史遗留，docs/superpowers 为内部 AI 规划产物）
 apps/client/docs/
+docs/superpowers/
 .superpowers/

@@ -1,13 +1,16 @@
-import { useCallback } from 'react';
+import { forwardRef, useCallback } from 'react';
 import { useHexagramStore } from '@/shared/store/hexagramStore';
 import { generateLiuyaoSummary } from '@/liuyao/core/liuyao-summary';
-import { AIChat, type InterpretPayload } from '@/shared/components/AIChat';
+import { AIChat, type AIChatHandle, type InterpretPayload } from '@/shared/components/AIChat';
 
 interface LiuyaoAIChatProps {
   onQuotaChanged?: () => void;
 }
 
-export function LiuyaoAIChat({ onQuotaChanged }: LiuyaoAIChatProps) {
+export const LiuyaoAIChat = forwardRef<AIChatHandle, LiuyaoAIChatProps>(function LiuyaoAIChat(
+  { onQuotaChanged },
+  ref,
+) {
   const mainDiagram = useHexagramStore((s) => s.mainDiagram);
 
   const buildPayload = useCallback(
@@ -65,6 +68,7 @@ export function LiuyaoAIChat({ onQuotaChanged }: LiuyaoAIChatProps) {
 
   return (
     <AIChat
+      ref={ref}
       dataReady={!!mainDiagram}
       emptyTitle="六爻待起卦"
       emptyDescription="起卦后  将依据卦象、用神与六亲生克，逐爻解析吉凶与应期。"
@@ -73,6 +77,7 @@ export function LiuyaoAIChat({ onQuotaChanged }: LiuyaoAIChatProps) {
       onQuotaChanged={onQuotaChanged}
       refreshKey={mainDiagram}
       placeholder={placeholder}
+      hideQuestionInput
     />
   );
-}
+});

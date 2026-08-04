@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DiagramView } from './DiagramView';
 import { useHexagramStore } from '@/shared/store/hexagramStore';
 import { hexagramCore, getGodEvil } from '@/shared/hexagram';
 import { rhythm } from '@/shared/hexagram/consts';
 import { Picker } from '@/shared/components/Picker';
+import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 import type { SixMemberInfo as CoreSixMemberInfo } from '@/shared/hexagram/core';
 import type { SixMemberInfo as GodEvilSixMemberInfo } from '@/shared/hexagram/types';
+import { clsx } from 'clsx';
 
 const YONG_SHEN_OPTIONS = ['兄弟', '子孙', '妻财', '官鬼', '父母'] as const;
 
@@ -73,6 +75,41 @@ export function HexagramLayout({ isExample }: { isExample?: boolean }) {
     }
   }, [symbols, question, gender, setYongShen]);
 
+  // PC/网页端：卦象随可用宽度等比缩放（zoom），窗口越大卦象与内容同步放大。
+  // 手机端（IS_NATIVE_PHONE）不缩放，保持原布局。
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    if (IS_NATIVE_PHONE) return;
+    const wrap = wrapRef.current;
+    const content = contentRef.current;
+    if (!wrap || !content) return;
+    // 基准宽度：在 zoom=1 下测量一次（起新卦时随 mainDiagram 变化重新测量），
+    // 避免 ResizeObserver 回调里读到已缩放后的 offsetWidth，
+    // 导致 zoom 在 {f, 1} 之间来回振荡（卦象不停跳动）。
+    let baseWidth = 0;
+    const measureBase = () => {
+      const prevZoom = content.style.zoom;
+      content.style.zoom = '1';
+      baseWidth = content.offsetWidth;
+      content.style.zoom = prevZoom;
+    };
+    measureBase();
+    const compute = () => {
+      if (!baseWidth) return;
+      // 以实际内容自然宽为基准：zoom = 容器宽 / 内容宽，放大后视觉宽度恰好填满容器，
+      // 窄屏（笔记本/小窗口）时允许缩小（下限 0.55）保证完整显示，宽屏时放大（上限 1.8 避免文字过大）。
+      const f = Math.min(Math.max(wrap.clientWidth / baseWidth, 0.55), 1.8);
+      const next = Number(f.toFixed(3));
+      setZoom((prev) => (Math.abs(prev - next) < 1e-6 ? prev : next));
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [mainDiagram]);
+
   if (!mainDiagram || symbols.length !== 6) {
     return null;
   }
@@ -133,8 +170,16 @@ export function HexagramLayout({ isExample }: { isExample?: boolean }) {
         )}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-2">
-        {/* 本卦 */}
+      {/* 观察容器（不缩放）：宽度变化时计算 zoom，让卦象整体等比放大 */}
+      <div ref={wrapRef} className={clsx(
+        'w-full',
+        IS_NATIVE_PHONE ? '' : 'flex justify-center overflow-x-auto',
+      )}>
+        <div ref={contentRef} className={clsx(
+          'flex flex-col lg:flex-row gap-2',
+          IS_NATIVE_PHONE ? '' : 'w-max shrink-0',
+        )} style={{ zoom }}>
+          {/* 本卦 */}
         <DiagramView
           title={`本卦 · ${hexagramCore.getDiagramName(mainDiagram)}`}
           symbols={symbols}
@@ -166,6 +211,7 @@ export function HexagramLayout({ isExample }: { isExample?: boolean }) {
           showAuxiliary={auxiliary}
           yongShen={yongShen}
         />
+      </div>
       </div>
 
     </div>

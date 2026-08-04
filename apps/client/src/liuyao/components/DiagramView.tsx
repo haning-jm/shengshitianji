@@ -1,6 +1,5 @@
 import { clsx } from 'clsx';
 import { DiagramRow } from './DiagramRow';
-import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 import type { SixMemberInfo } from '@/shared/hexagram/core';
 import type {
   GodEvilResult,
@@ -57,7 +56,6 @@ export function DiagramView({
   return (
     <div className={clsx(
       'flex-1 flex flex-col rounded border p-1.5 min-w-0',
-      !IS_NATIVE_PHONE && 'lg:aspect-square',
       highlight ? 'border-zw-gold bg-zw-bg-secondary' : 'border-zw-border bg-zw-bg-secondary'
     )}>
       <div className="text-center text-[0.625rem] font-bold text-zw-gold mb-1 shrink-0">{title}</div>
@@ -94,11 +92,12 @@ export function DiagramView({
           );
         })}
       </div>
-      {changeMeans && changeMeans.length > 0 && (
-        <div className="mt-1 text-center text-[0.5625rem] text-zw-gold shrink-0">
-          动爻: {changeMeans.map(c => c.meaning).join(' · ')}
-        </div>
-      )}
+      {/* 动爻说明条：两卦统一占位（无内容也保留高度），保证本卦/变卦爻行上下对齐 */}
+      <div className="mt-1 text-center text-[0.5625rem] text-zw-gold shrink-0 min-h-[18px] leading-[18px] truncate">
+        {changeMeans && changeMeans.length > 0
+          ? `动爻: ${changeMeans.map(c => c.meaning).join(' · ')}`
+          : ''}
+      </div>
     </div>
   );
 }

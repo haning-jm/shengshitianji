@@ -96,6 +96,11 @@ export function useAIQuota(onQuotaChanged?: () => void) {
               setLoading(false);
               onQuotaChangedRef.current?.();
             },
+            // 服务端中途异常但已有部分输出：保留已生成内容，末尾追加不完整提示
+            onWarning: (warning: string) => {
+              if (!mountedRef.current) return;
+              setInterpretation((prev) => (prev ? prev + '\n\n' : '') + '**【提示】**\n' + warning);
+            },
           },
           options?.providerId,
           options?.modelId,

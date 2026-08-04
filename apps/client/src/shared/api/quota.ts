@@ -1,4 +1,5 @@
 import { request } from './client';
+import { ENDPOINTS } from './endpoints';
 
 export interface QuotaResponse {
   free_total: number;
@@ -9,7 +10,7 @@ export interface QuotaResponse {
 }
 
 export async function getServerQuota(): Promise<QuotaResponse> {
-  return request<QuotaResponse>('/quota');
+  return request<QuotaResponse>(ENDPOINTS.quota);
 }
 
 // 注意：consumeServerQuota 已移除。

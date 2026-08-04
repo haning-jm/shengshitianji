@@ -6,7 +6,7 @@
 export {
   divine,
   divineByParams,
-} from './methods/index';
+} from './methods/divine';
 
 // 12种起卦方法单独导出
 export {
@@ -21,7 +21,7 @@ export {
   divineByVisitorIdentity,
   divineBySound,
   divineByColorAction,
-} from './methods/index';
+} from './methods/divine';
 
 // ==================== 解卦入口 ====================
 export {
@@ -31,7 +31,7 @@ export {
   analyzeHuGua,
   analyzeBianGua,
   analyzeLeiXiang,
-} from './interpretation/index';
+} from './interpretation/interpret';
 
 // ==================== 类型导出 ====================
 export type {
@@ -52,7 +52,7 @@ export type {
   HuGuaResult,
   BianGuaResult,
   LeiXiangResult,
-} from './interpretation/index';
+} from './interpretation/interpret';
 
 // ==================== 常量导出 ====================
 export {

@@ -1,4 +1,4 @@
-// src/core/meihua/methods/index.ts
+// src/core/meihua/methods/divine.ts
 // 起卦模块统一入口
 // 根据 methodId 路由到对应的起卦方法
 

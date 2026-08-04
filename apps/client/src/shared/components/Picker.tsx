@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { clsx } from 'clsx';
 
 interface PickerProps {
   value: string;
@@ -28,13 +29,22 @@ export function Picker({ value, onChange, options, placeholder, disabled, classN
     if (open) { close(); return; }
     const btn = buttonRef.current;
     if (btn) {
+      // 全局缩放补偿：面板 fixed 定位渲染在 zoom 容器内，CSS 坐标会被整体放大（视觉=坐标×zoom）。
+      // getBoundingClientRect 的语义因环境而异（标准浏览器含 zoom 为视觉坐标；部分 WebView 为未缩放布局值），
+      // 用"rect 宽 ÷ offsetWidth"（offsetWidth 始终是布局值）判别 rect 是否已含 zoom，
+      // 统一换算为布局坐标后写入 CSS，使面板视觉位置恰好落在触发框下方（含滚动时也正确）。
+      const zoom = Number(getComputedStyle(btn).getPropertyValue('--app-zoom')) || 1;
       const rect = btn.getBoundingClientRect();
+      const ratio = btn.offsetWidth > 0 ? rect.width / btn.offsetWidth : 1;
+      const rectScaled = Math.abs(ratio - 1) > 0.01;
+      const k = rectScaled ? zoom : 1;
       const below = window.innerHeight - rect.bottom;
-      const panelH = Math.min(options.length * 32, 260);
+      const panelH = Math.min(options.length * 32, 260) * k;
+      const topVisual = below < panelH && rect.top > panelH ? rect.top - panelH - 4 : rect.bottom + 4;
       setPos({
-        left: rect.left,
-        top: below < panelH && rect.top > panelH ? rect.top - panelH - 4 : rect.bottom + 4,
-        width: rect.width,
+        left: rect.left / k,
+        top: topVisual / k,
+        width: rect.width / k,
       });
     }
     // 初始化 activeIndex 为当前选中项
@@ -100,12 +110,12 @@ export function Picker({ value, onChange, options, placeholder, disabled, classN
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
-        className={[
+        className={clsx(
           'w-full rounded border border-zw-border bg-zw-bg-elevated text-left transition-colors text-[0.625rem] py-1 px-1.5 leading-[1.4]',
           'focus:outline-none focus:border-zw-border-focus',
           disabled ? 'opacity-50 cursor-not-allowed' : '',
           className ?? '',
-        ].join(' ')}
+        )}
         style={{
           color: value ? 'var(--zw-text-primary)' : 'var(--zw-text-tertiary)',
           userSelect: 'none',
@@ -163,14 +173,14 @@ export function Picker({ value, onChange, options, placeholder, disabled, classN
                   close();
                 }}
                 onMouseEnter={() => setActiveIndex(i)}
-                className={[
+                className={clsx(
                   'w-full text-left block transition-colors',
                   opt.value === value
                     ? 'bg-zw-accent/10 text-zw-accent'
                     : i === activeIndex
                       ? 'bg-zw-bg-secondary text-zw-text-primary'
                       : 'text-zw-text-primary hover:bg-zw-bg-secondary',
-                ].join(' ')}
+                )}
                 style={{ padding: '7px 10px', fontSize: '0.6875rem', lineHeight: '1.5' }}
               >
                 {opt.label}

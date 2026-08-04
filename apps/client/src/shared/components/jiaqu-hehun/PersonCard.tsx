@@ -137,7 +137,7 @@ export function PersonCard({
           <div className="px-2 py-1.5 bg-zw-bg-secondary rounded text-[0.6875rem] overflow-x-auto whitespace-nowrap leading-relaxed">
             <span className="text-zw-text-tertiary" title="四柱八字：年柱·月柱·日柱·时柱，依出生年月日时推算">八字</span>
             <span className="text-zw-text-primary ml-1">
-              年柱 {baziChart.pillars.year.ganZhi} 月柱 {baziChart.pillars.month.ganZhi} 日柱 {baziChart.pillars.day.ganZhi} 时柱 {baziChart.pillars.time.ganZhi}
+              {baziChart.pillars.year.ganZhi} {baziChart.pillars.month.ganZhi} {baziChart.pillars.day.ganZhi} {baziChart.pillars.time.ganZhi}
             </span>
             <span className="text-zw-text-tertiary ml-3" title="日柱天干，代表命主自身五行属性">日主</span>
             <span className="text-zw-text-primary"> {baziChart.dayMaster}{GAN_WUXING[baziChart.dayMaster]}</span>
@@ -161,10 +161,7 @@ export function PersonCard({
         ) : (
           <div className="px-2 py-1.5 bg-zw-bg-secondary rounded text-[0.6875rem] overflow-x-auto whitespace-nowrap leading-relaxed">
             {yearGanZhi && (
-              <>
-                <span className="text-zw-text-tertiary">年柱</span>
-                <span className="text-zw-text-primary ml-1">{yearGanZhi}</span>
-              </>
+              <span className="text-zw-text-primary">{yearGanZhi}</span>
             )}
             <span className="text-zw-text-tertiary ml-4" title="生肖属相，依出生年地支推算">属相：</span>
             <span className="text-zw-text-primary">{shengXiao || '—'}</span>

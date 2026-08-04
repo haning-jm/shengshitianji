@@ -296,17 +296,19 @@ export function getGodEvil(
     { name: '小耗', branch: getXiaoHao(yearBranch), nature: 'bad' },
   ];
 
-  const allGodEvils = [...dayGodEvils, ...monthGodEvils, ...yearGodEvils];
+  const allGodEvils: (Omit<GodEvilResult, 'category'> & { _category: 'day' | 'month' | 'year' })[] = [
+    ...dayGodEvils.map(g => ({ ...g, _category: 'day' as const })),
+    ...monthGodEvils.map(g => ({ ...g, _category: 'month' as const })),
+    ...yearGodEvils.map(g => ({ ...g, _category: 'year' as const })),
+  ];
 
   // 将神煞分配到各爻
   return sixMembers.map(member => {
     const result: GodEvilResult[] = [];
     allGodEvils.forEach(g => {
       if (g.branch === member.earthBranch) {
-        const category: GodEvilResult['category'] =
-          dayGodEvils.includes(g) ? 'day' :
-          monthGodEvils.includes(g) ? 'month' : 'year';
-        result.push({ ...g, category });
+        const { _category, ...rest } = g;
+        result.push({ ...rest, category: _category });
       }
     });
     return result;

@@ -6,6 +6,7 @@ import { HOUR_BRANCHES, clockToHourBranch } from '@/shared/types/form';
 import type { BirthFormState } from '@/shared/types/form';
 import { Lunar, LunarYear } from 'lunar-javascript';
 import { Picker } from './Picker';
+import { clsx } from 'clsx';
 import {
   INITIAL_FORM_STATE,
   GENDER_OPTIONS,
@@ -168,13 +169,13 @@ export function BirthForm({ onSubmit, loading, error, disabled }: BirthFormProps
     });
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ year: true, month: true, day: true });
     if (hasError) return;
     const birthInfo = formToBirthInfo(form);
     onSubmit(birthInfo);
-  };
+  }, [hasError, form, onSubmit]);
 
   const handleXuAgeChange = (value: string) => {
     update('xuAge', value);
@@ -211,12 +212,12 @@ export function BirthForm({ onSubmit, loading, error, disabled }: BirthFormProps
                 key={g.value}
                 type="button"
                 onClick={() => update('gender', g.value)}
-                className={[
+                className={clsx(
                   'flex-1 py-1 text-[0.6875rem] rounded-sm transition-colors',
                   form.gender === g.value
                     ? 'bg-zw-accent text-zw-accent-text'
                     : 'text-zw-text-secondary hover:bg-zw-bg-secondary',
-                ].join(' ')}
+                )}
               >
                 {g.label}
               </button>
@@ -236,12 +237,12 @@ export function BirthForm({ onSubmit, loading, error, disabled }: BirthFormProps
                 key={item.value}
                 type="button"
                 onClick={() => update('calendarType', item.value)}
-                className={[
+                className={clsx(
                   'px-1.5 py-0.5 text-[0.6875rem] rounded-sm transition-colors',
                   form.calendarType === item.value
                     ? 'bg-zw-accent text-zw-accent-text'
                     : 'text-zw-text-secondary hover:text-zw-text-primary',
-                ].join(' ')}
+                )}
               >
                 {item.label}
               </button>
@@ -455,10 +456,10 @@ export function BirthForm({ onSubmit, loading, error, disabled }: BirthFormProps
       <button
         type="submit"
         disabled={loading}
-        className={[
+        className={clsx(
           'w-full py-2 rounded text-sm font-semibold text-zw-accent-text transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
           loading ? 'bg-zw-gold/15' : 'bg-zw-gold',
-        ].join(' ')}
+        )}
       >
         {loading ? '紫微起盘中…' : '立即起盘 · 解命运密码'}
       </button>

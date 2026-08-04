@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useAIQuota, type InterpretVerify } from '@/shared/hooks/useAIQuota';
 import { AiContent } from '@/shared/components/AiContent';
 import { PayModal } from '@/shared/components/PayModal';
@@ -14,6 +14,12 @@ export interface InterpretPayload {
   payload: Record<string, unknown>;
   /** 用户问题（可空，数据文本中可能已包含所问之事） */
   question: string;
+}
+
+/** AIChat 命令式接口：供父组件在外部事件（如六爻起卦成功）时自动触发解读 */
+export interface AIChatHandle {
+  /** 提交解读（可传入问题文本；缺省用当前输入框内容） */
+  submit: (question?: string) => void;
 }
 
 export interface AIChatProps {
@@ -38,13 +44,18 @@ export interface AIChatProps {
   /** 起卦后、提问前的占位介绍内容，提问后自动消失 */
   placeholder?: React.ReactNode;
   /**
+   * 隐藏右下角问题输入框（用于六爻等"起卦区即问事入口"的流程：
+   * 问题在起卦区输入，起卦成功后通过 ref.submit() 自动解读，右栏无需再输入）。
+   */
+  hideQuestionInput?: boolean;
+  /**
    * 可选：解读完成后的内容校验回调（如紫微校验 AI 引用的宫干支/四化是否出自命盘数据）。
    * 返回警告文本时会在解读末尾追加【数据校验提示】，无问题返回 null。
    */
   verifyResult?: InterpretVerify;
 }
 
-export function AIChat({
+export const AIChat = forwardRef<AIChatHandle, AIChatProps>(function AIChat({
   dataReady,
   emptyTitle,
   emptyDescription,
@@ -56,8 +67,9 @@ export function AIChat({
   modelId,
   refreshKey,
   placeholder,
+  hideQuestionInput = false,
   verifyResult,
-}: AIChatProps) {
+}, ref) {
   const { interpretation, loading, hasChunkRef, showPay, setShowPay, interpret, reset } = useAIQuota(onQuotaChanged);
   const [question, setQuestion] = useState('');
   const [error, setError] = useState('');
@@ -84,7 +96,8 @@ export function AIChat({
     prevLoadingRef.current = loading;
   }, [loading]);
 
-  const handleSubmit = useCallback(() => {
+  // 提交流程抽成 doSubmit(text)，供输入框提交与外部命令式 submit（如六爻起卦后自动解读）共用
+  const doSubmit = useCallback((text: string) => {
     if (!dataReady) return;
     setError('');
 
@@ -95,7 +108,7 @@ export function AIChat({
     }
 
     try {
-      const data = buildPayload(question);
+      const data = buildPayload(text);
       if (!data) {
         setError('数据未就绪，请先生成命盘');
         return;
@@ -105,7 +118,16 @@ export function AIChat({
     } catch (e) {
       setError(e instanceof Error ? e.message : '发送失败');
     }
-  }, [dataReady, question, buildPayload, interpret, interpretType, effectiveProviderId, effectiveModelId]);
+  }, [dataReady, buildPayload, interpret, interpretType, effectiveProviderId, effectiveModelId, verifyResult]);
+
+  const handleSubmit = useCallback(() => {
+    doSubmit(question);
+  }, [doSubmit, question]);
+
+  // 暴露命令式接口：起卦成功后父组件可直接触发解读（问题由起卦区输入框提供）
+  useImperativeHandle(ref, () => ({
+    submit: (q?: string) => doSubmit(q ?? question),
+  }), [doSubmit, question]);
 
   const showWaiting = loading && !hasChunkRef.current;
 
@@ -140,12 +162,14 @@ export function AIChat({
             <p className="text-xs text-zw-danger px-1 shrink-0">{error}</p>
           )}
 
-          <UserQuestionInput
-            value={question}
-            onChange={setQuestion}
-            onSubmit={handleSubmit}
-            disabled={loading || disabled}
-          />
+          {!hideQuestionInput && (
+            <UserQuestionInput
+              value={question}
+              onChange={setQuestion}
+              onSubmit={handleSubmit}
+              disabled={loading || disabled}
+            />
+          )}
         </div>
       )}
 
@@ -160,14 +184,7 @@ export function AIChat({
             setShowRegister(false);
             // 注册成功后自动提交问题
             setTimeout(() => {
-              if (!dataReady) return;
-              try {
-                const data = buildPayload(question);
-                if (data) {
-                  setQuestion('');
-                  interpret(interpretType, data.payload, data.question, { providerId: effectiveProviderId, modelId: effectiveModelId });
-                }
-              } catch { /* ignore */ }
+              doSubmit(question);
             }, 100);
           }}
         />
@@ -175,4 +192,4 @@ export function AIChat({
 
     </div>
   );
-}
+});

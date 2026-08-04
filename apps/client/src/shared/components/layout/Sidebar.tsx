@@ -11,8 +11,9 @@ import {
 } from './icons';
 import { SidebarItem } from './SidebarItem';
 
-import type { ThemeType } from './AppShell';
-import { THEME_LABELS } from './AppShell';
+import type { ThemeType } from '@/shared/types/theme';
+import { THEME_LABELS } from '@/shared/types/theme';
+import { ROUTES } from '@/shared/constants/routes';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -24,18 +25,18 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggle, isMobile, theme, onToggleTheme }: SidebarProps) {
   const navItems = [
-    { to: '/ming-pan', icon: SparklesIcon, label: '紫微斗数' },
-    { to: '/liuyao', icon: BagIcon, label: '六爻纳甲' },
-    { to: '/meihua', icon: HexagonIcon, label: '梅花易数' },
-    { to: '/bazi', icon: CompassIcon, label: '子平八字' },
-    { to: '/hehun', icon: MergeIcon, label: '八字合婚' },
-    { to: '/jiaqu', icon: HeartIcon, label: '嫁娶择日' },
+    { to: ROUTES.mingPan, icon: SparklesIcon, label: '紫微斗数' },
+    { to: ROUTES.liuyao, icon: BagIcon, label: '六爻纳甲' },
+    { to: ROUTES.meihua, icon: HexagonIcon, label: '梅花易数' },
+    { to: ROUTES.bazi, icon: CompassIcon, label: '子平八字' },
+    { to: ROUTES.hehun, icon: MergeIcon, label: '八字合婚' },
+    { to: ROUTES.jiaqu, icon: HeartIcon, label: '嫁娶择日' },
   ];
 
   return (
     <aside
       className={`flex flex-col border-r border-zw-border bg-zw-bg-secondary transition-all duration-200 ${
-        collapsed ? 'w-16' : 'w-56'
+        collapsed ? 'w-16' : 'w-[11.25rem]'
       }`}
     >
       <div className="h-14 flex items-center justify-between px-4 border-b border-zw-border">
@@ -73,7 +74,7 @@ export function Sidebar({ collapsed, onToggle, isMobile, theme, onToggleTheme }:
 
         {/* 客户端下载 */}
         <SidebarItem
-          to="/download"
+          to={ROUTES.download}
           icon={DownloadIcon}
           label="客户端下载"
           collapsed={collapsed}
@@ -98,7 +99,7 @@ export function Sidebar({ collapsed, onToggle, isMobile, theme, onToggleTheme }:
       <div className="border-t border-zw-border px-3 py-2">
         {!collapsed ? (
           <div className="text-center">
-            <p className="text-xs font-medium text-zw-gold">盛世天机网页版</p>
+            <p className="text-xs font-medium text-zw-gold">盛世天机</p>
             <p className="text-[0.625rem] text-zw-text-tertiary mt-0.5">v{__APP_VERSION__}</p>
           </div>
         ) : (

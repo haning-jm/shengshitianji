@@ -6,6 +6,7 @@ import { HexagramLayout } from '@/liuyao/components/HexagramLayout';
 import { GodEvilBar } from '@/liuyao/components/GodEvilBar';
 import { GuaLiGuanLi } from '@/liuyao/components/GuaLiGuanLi';
 import { LiuyaoAIChat } from '@/liuyao/components/LiuyaoAIChat';
+import type { AIChatHandle } from '@/shared/components/AIChat';
 import { useHexagramStore } from '@/shared/store/hexagramStore';
 
 const EXAMPLE_SYMBOLS = [7, 8, 7, 6, 9, 8];
@@ -18,6 +19,8 @@ export function LiuYaoPage() {
   const sixMembers = useHexagramStore((s) => s.sixMembers);
   const resultRef = useRef<HTMLDivElement>(null);
   const initRef = useRef(false);
+  // 右栏 AI 解读的命令式接口：起卦成功后自动触发解读（问题来自起卦区"所问何事"输入框）
+  const chatRef = useRef<AIChatHandle>(null);
 
   // 是否为示例卦
   const isExample =
@@ -49,7 +52,13 @@ export function LiuYaoPage() {
           <div className="flex flex-col lg:flex-row gap-2 h-full">
             <div className="w-full lg:w-1/2 flex flex-col gap-0.5 min-w-0 overflow-y-auto">
               <TimeSelector mode="hexagram" locked={locked} />
-              <DivineInput mode="hexagram" locked={locked} />
+              <DivineInput
+                mode="hexagram"
+                locked={locked}
+                // 起卦成功后自动触发 AI 解读；延迟提交：让 AIChat 的 refreshKey→reset
+                // effect 先清空旧解读再启动新流，避免 reset 把刚启动的解读 abort 掉
+                onDivined={(q) => setTimeout(() => chatRef.current?.submit(q), 100)}
+              />
               <div ref={resultRef} className="flex flex-col">
                 <HexagramLayout isExample={isExample} />
               </div>
@@ -59,7 +68,7 @@ export function LiuYaoPage() {
               <ManualGuide />
             </div>
             <div className="w-full lg:w-1/2 min-w-0">
-              <LiuyaoAIChat />
+              <LiuyaoAIChat ref={chatRef} />
             </div>
           </div>
         )

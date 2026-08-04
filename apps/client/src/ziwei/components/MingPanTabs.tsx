@@ -5,7 +5,8 @@ import { detectPatterns } from '@/ziwei/core/patterns';
 import type { Pattern } from '@/ziwei/core/patterns';
 import { STEMS, BRANCHES } from '@/ziwei/core/constants';
 import type { Palace, Star, ZiweiChart } from '@/ziwei/core/types';
-import { MessageSquareIcon, SparklesIcon, HomeIcon, StarIcon } from './icons';
+import { MessageSquareIcon, SparklesIcon, HomeIcon, StarIcon } from '@/shared/components/icons';
+import { clsx } from 'clsx';
 
 interface MingPanTabsProps {
   chart: ZiweiChart;
@@ -39,12 +40,12 @@ export function MingPanTabs({ chart, selectedPalace, selectedStar }: MingPanTabs
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={[
+              className={clsx(
                 'flex-1 flex items-center justify-center gap-1 py-2 text-xs transition-colors',
                 activeTab === tab.id
                   ? 'text-zw-gold border-b-2 border-zw-gold bg-zw-bg-primary'
                   : 'text-zw-text-secondary hover:text-zw-text-primary hover:bg-zw-bg-tertiary',
-              ].join(' ')}
+              )}
             >
               <Icon className="w-3.5 h-3.5" />
               {tab.label}
@@ -235,12 +236,12 @@ function StarGroup({ title, stars, highlight, danger }: { title: string; stars: 
         {stars.map(s => (
           <span
             key={s.name}
-            className={[
+            className={clsx(
               'text-[0.6875rem] px-1.5 py-0.5 rounded border',
               danger ? 'bg-zw-danger/10 text-zw-danger border-zw-danger/30'
                 : highlight ? 'bg-zw-gold/10 text-zw-gold border-zw-gold/30'
                 : 'bg-zw-bg-tertiary text-zw-text-secondary border-zw-border',
-            ].join(' ')}
+            )}
           >
             {s.name}
             {s.brightnessLabel && <span className="ml-0.5 opacity-70 text-[0.5625rem]">{s.brightnessLabel}</span>}

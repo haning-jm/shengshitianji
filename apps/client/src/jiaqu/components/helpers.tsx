@@ -1,21 +1,7 @@
 /**
- * 嫁娶择日 - 通用小组件与共享常量
+ * 嫁娶择日 - 通用小组件
  */
 import type { ReactNode } from 'react';
-import type { XingJiaMonthType } from '@/jiaqu/core';
-
-/** 星期中文映射 */
-export const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
-
-/** 行嫁月份类型颜色 */
-export const XINGJIA_COLOR: Record<XingJiaMonthType, string> = {
-  '大利': 'var(--zw-green-trad)',
-  '小利': 'var(--zw-green-trad)',
-  '妨翁姑': 'var(--zw-orange-trad)',
-  '妨父母': 'var(--zw-orange-trad)',
-  '妨夫主': 'var(--zw-red-trad)',
-  '妨女身': 'var(--zw-red-trad)',
-};
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <div className=" text-[0.6875rem] font-medium text-zw-text-primary">{children}</div>;

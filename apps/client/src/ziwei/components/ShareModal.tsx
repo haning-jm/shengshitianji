@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShareCardCanvas, captureShareCard, buildShareText } from './ShareCardCanvas';
+import { ShareCardCanvas } from './ShareCardCanvas';
+import { captureShareCard, buildShareText } from '@/ziwei/core/share';
 import type { ZiweiChart } from '@/ziwei/core/types';
 import { toast } from '@/shared/components/toast';
 import { saveImageFile } from '@/shared/platform/fs';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/shared/constants/routes';
 import { useChartStore } from '@/ziwei/store/chartStore';
 import { useHexagramStore } from '@/shared/store/hexagramStore';
 import type { BirthInfo } from '@/shared/types/birth-info';
@@ -179,19 +180,19 @@ export function MinePage() {
     const item = ziweiHistory.find((h) => h.id === id);
     if (item) {
       useChartStore.getState().loadChart(item);
-      navigate('/ming-pan');
+      navigate(ROUTES.mingPan);
     }
   };
 
   const handleOpenBazi = (id: string) => {
-    navigate('/bazi', { state: { historyId: id } });
+    navigate(ROUTES.bazi, { state: { historyId: id } });
   };
 
   const handleOpenHexagram = (id: string) => {
     const record = hexagramRecords.find((r) => r.id === id);
     if (record) {
       useHexagramStore.getState().loadRecord(record);
-      navigate(record.type === 'plumagram' ? '/meihua' : '/liuyao');
+      navigate(record.type === 'plumagram' ? ROUTES.meihua : ROUTES.liuyao);
     }
   };
 

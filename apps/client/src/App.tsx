@@ -6,6 +6,7 @@ import { AppShell } from '@/shared/components/layout/AppShell';
 import { loginGuest } from '@/shared/api/auth';
 import { setOnUnauthorized } from '@/shared/api/client';
 import { startOnlineHeartbeat } from '@/shared/api/online';
+import { logger } from '@/shared/utils/logger';
 import { getAppVersion, type AppVersionInfo } from '@/shared/api/update';
 import { AppUpdate, type DownloadProgress } from '@/shared/native/appUpdate';
 import { UpdateModal } from '@/shared/components/UpdateModal';
@@ -112,7 +113,7 @@ function App() {
     try {
       const result = await AppUpdate.installUpdate({ url: updateInfo.downloadUrl });
       if (result.success) {
-        console.warn('已开始下载更新，下载完成后将自动跳转安装');
+        logger.warn('已开始下载更新，下载完成后将自动跳转安装');
       } else {
         // 更新失败时显示错误给用户，避免用户反复点击"立即更新"却无反馈
         setUpdateError(formatUpdateError(result.message || '未知错误'));

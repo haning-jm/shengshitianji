@@ -104,6 +104,7 @@ export default function TimeNav({
           active={view === 'liunian'}
           onActivate={() => handleViewClick('liunian')}
           label="流年"
+          value={`${liunianYear}年`}
           open={pickerOpen === 'liunian'}
           pickerRef={pickerRef}
         >
@@ -124,6 +125,7 @@ export default function TimeNav({
           active={view === 'liuyue'}
           onActivate={() => handleViewClick('liuyue')}
           label="流月"
+          value={`${liuyueMonth ?? 1}月`}
           open={pickerOpen === 'liuyue'}
           pickerRef={pickerRef}
         >
@@ -144,6 +146,7 @@ export default function TimeNav({
           active={view === 'liuri'}
           onActivate={() => handleViewClick('liuri')}
           label="流日"
+          value={`${liuriDay ?? 1}日`}
           open={pickerOpen === 'liuri'}
           pickerRef={pickerRef}
         >
@@ -164,6 +167,7 @@ export default function TimeNav({
           active={view === 'liushi'}
           onActivate={() => handleViewClick('liushi')}
           label="流时"
+          value={`${BRANCHES[liushiBranch] ?? ''}时`}
           open={pickerOpen === 'liushi'}
           pickerRef={pickerRef}
         >
@@ -201,12 +205,13 @@ export default function TimeNav({
 }
 
 function PickerButton({
-  onToggle, active, onActivate, label, open, pickerRef, children,
+  onToggle, active, onActivate, label, value, open, pickerRef, children,
 }: {
   onToggle: () => void;
   active: boolean;
   onActivate: () => void;
   label: string;
+  value?: string;
   open: boolean;
   pickerRef: React.RefObject<HTMLDivElement | null>;
   children: React.ReactNode;
@@ -223,6 +228,7 @@ function PickerButton({
         title="点击切换视图，再次点击选择值"
       >
         {label}
+        {value && <span className={active ? 'text-zw-gold' : 'text-zw-text-secondary'}>{value}</span>}
         <span
           className="text-[0.4375rem] leading-none cursor-pointer p-0.5 hover:text-zw-gold"
           onClick={(e) => { e.stopPropagation(); onToggle(); }}
@@ -249,8 +255,17 @@ function DropdownItem({
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  const itemRef = useRef<HTMLButtonElement | null>(null);
+  // 下拉打开（条件渲染挂载）时，自动滚动到当前选中项，避免长列表（如 121 个年份）看不到选中值
+  useEffect(() => {
+    if (active && itemRef.current) {
+      itemRef.current.scrollIntoView({ block: 'nearest' });
+    }
+  }, [active]);
+
   return (
     <button
+      ref={itemRef}
       onClick={onClick}
       className="block w-full text-left px-3 py-1.5 text-[0.625rem] hover:bg-zw-gold/10 transition-colors"
       style={{ color: active ? 'var(--zw-gold)' : 'var(--zw-text-secondary)' }}

@@ -1,4 +1,4 @@
-// src/core/meihua/interpretation/index.ts
+// src/core/meihua/interpretation/interpret.ts
 // 综合解卦入口 — 串联四层断卦逻辑
 // 严格遵循邵雍《梅花易数》原著
 

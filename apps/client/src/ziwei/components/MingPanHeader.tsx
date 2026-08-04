@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/shared/constants/routes';
 import { useChartStore, type HistoryItem } from '@/ziwei/store/chartStore';
 import { BRANCHES } from '@/ziwei/core/constants';
 import { formatTraditionalLunarDate } from '@/shared/utils/ziwei-share';
 import { toast } from '@/shared/components/toast';
 import { HistoryModal } from '@/shared/components/HistoryModal';
 import { SettingsModal } from '@/shared/components/SettingsModal';
-import { LockIcon, UnlockIcon, SettingsIcon, ClockIcon, RefreshIcon } from '@/ziwei/components/icons';
+import { LockIcon, UnlockIcon, SettingsIcon, ClockIcon, RefreshIcon } from '@/shared/components/icons';
 import type { School } from '@/ziwei/core/school-config';
+import { clsx } from 'clsx';
 
 const SCHOOL_OPTIONS: { value: School; label: string }[] = [
   { value: 'nihaixia', label: '倪海厦（北派）' },
@@ -48,7 +50,7 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
 
   const handleReset = () => {
     clearCurrentChart();
-    navigate('/ziwei');
+    navigate(ROUTES.ziwei);
   };
 
   const handleSave = () => {
@@ -114,14 +116,14 @@ export function MingPanHeader({ locked = false, onLockToggle }: MingPanHeaderPro
           <button
             onClick={onLockToggle}
             aria-label={locked ? '解锁命盘' : '锁定命盘'}
-            className={[btnClass, locked ? 'border-zw-gold/60 text-zw-gold bg-zw-gold/10' : ''].join(' ')}
+            className={clsx(btnClass, locked ? 'border-zw-gold/60 text-zw-gold bg-zw-gold/10' : '')}
           >
             {locked ? <LockIcon className="w-3 h-3" /> : <UnlockIcon className="w-3 h-3" />}
           </button>
           <button
             onClick={() => setShowSettings(true)}
             aria-label="命盘设置"
-            className={[btnClass, showSettings ? 'border-zw-accent/60 text-zw-accent bg-zw-accent/10' : ''].join(' ')}
+            className={clsx(btnClass, showSettings ? 'border-zw-accent/60 text-zw-accent bg-zw-accent/10' : '')}
           >
             <SettingsIcon className="w-3 h-3" />
           </button>

@@ -56,7 +56,7 @@ export const AiContent = memo(function AiContent({ text, streaming, className = 
         }
 
         // 行首以 - 或数字序号开头的列表项
-        const listMatch = line.match(/^(\s*[-•]\s*|\s*\d+[\.\、]\s*)(.+)/);
+        const listMatch = line.match(/^(\s*[-•]\s*|\s*\d+[.、]\s*)(.+)/);
         if (listMatch) {
           return (
             <div key={stableKey} className="text-xs leading-relaxed text-zw-text-secondary pl-2">

@@ -27,6 +27,27 @@ import { detectClashes } from './clashes';
 import type * as LunarJS from 'lunar-javascript';
 
 /**
+ * lunar-javascript Yun.getDaYun() 返回的大运原始对象
+ * （index 0 = 起运前段，ganZhi 为空字符串）
+ */
+interface DaYunRaw {
+  getIndex(): number;
+  getGanZhi(): string;
+  getStartYear(): number;
+  getEndYear(): number;
+  getStartAge(): number;
+  getEndAge(): number;
+  getLiuNian(count: number): LiuNianRaw[];
+}
+
+/** lunar-javascript DaYun.getLiuNian() 返回的流年原始对象 */
+interface LiuNianRaw {
+  getYear(): number;
+  getGanZhi(): string;
+  getAge(): number;
+}
+
+/**
  * 时辰索引 → 小时/分钟 + 是否晚子时
  *
  * 传统时辰边界（每时辰跨 2 小时，从奇数小时起）：
@@ -299,8 +320,8 @@ export function buildBaziChart(birthInfo: BirthInfo, daYunCount: number = DEFAUL
   };
 
   // 大运（index 0 = 起运前段，ganZhi 为空字符串）
-  const daYunList: any[] = yun.getDaYun(daYunCount);
-  const daYuns: DaYunItem[] = daYunList.map((dy: any) => {
+  const daYunList: DaYunRaw[] = yun.getDaYun(daYunCount);
+  const daYuns: DaYunItem[] = daYunList.map((dy: DaYunRaw) => {
     const gz = dy.getGanZhi();
     const isEmpty = !gz;
     const gan = isEmpty ? '' : gz[0];
@@ -346,8 +367,8 @@ export function buildBaziChart(birthInfo: BirthInfo, daYunCount: number = DEFAUL
   let currentLiuNian: LiuNianItem | undefined;
   const curDaYun = daYunList[currentDaYunIndex];
   if (curDaYun) {
-    const liuNianList: any[] = curDaYun.getLiuNian(10);
-    const found = liuNianList.find((li: any) => li.getYear() === currentYear);
+    const liuNianList: LiuNianRaw[] = curDaYun.getLiuNian(10);
+    const found = liuNianList.find((li: LiuNianRaw) => li.getYear() === currentYear);
     if (found) {
       currentLiuNian = buildLiuNianItem(found, dayMaster);
     }

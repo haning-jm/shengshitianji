@@ -29,8 +29,8 @@ import {
   YANGGONG_JI, SANNIANG_SHA,
   ZHOUTANG_BIG, ZHOUTANG_SMALL, ZHOUTANG_FATAL, ZHOUTANG_ELDER,
   SI_LI_JIE_QI, SI_JUE_JIE_QI,
-  HONG_LUAN, TIAN_XI,
 } from './constants';
+import { HONG_LUAN, TIAN_XI } from '@/shared/bazi/constants';
 import { LIU_CHONG, SAN_HE, LIU_HE, LIU_HAI, ZHI_XIAO, XING_PAIRS, ZI_XING, isChong, isSanHe, isLiuHe } from '@/shared/bazi/relations';
 import { buildBaziChart } from '@/shared/bazi/algorithm';
 import type { BaziChart } from '@/shared/bazi/types';

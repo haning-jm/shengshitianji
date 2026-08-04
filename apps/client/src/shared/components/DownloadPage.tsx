@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
+import { ROUTES } from '@/shared/constants/routes';
 import { getAppVersion, type AppVersionInfo } from '@/shared/api/update';
 
 type PlatformKey = 'android' | 'ios' | 'harmonyos' | 'windows';
@@ -72,7 +73,7 @@ export function DownloadPage() {
 
   // 每次切到下载页时重新获取版本信息（KeepAlive 下组件不会重新挂载）
   useEffect(() => {
-    if (location.pathname !== '/download') return;
+    if (location.pathname !== ROUTES.download) return;
     fetchVersion();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
@@ -86,7 +87,7 @@ export function DownloadPage() {
       setSelected('ios');
       setActiveQr('ios');
     }
-  }, []);
+  }, [ua]);
 
   const getUrl = (k: PlatformKey): string => {
     if (k === 'android') return versionInfo?.downloadUrl ?? '';

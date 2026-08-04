@@ -43,100 +43,104 @@ export function computeYearPillar(maleChart: BaziChart, femaleChart: BaziChart):
   const femaleNayin = NAYIN_TABLE[femaleGZ] ?? '海中金';
   const maleNayinWx = nayinToWuxing(maleNayin);
   const femaleNayinWx = nayinToWuxing(femaleNayin);
-  let nayinJudgment: string;
-  if (maleNayinWx === femaleNayinWx) {
-    nayinJudgment = `纳音比和（${maleNayin}配${femaleNayin}），年命相配，吉。`;
-    goodPoints.push('年柱纳音比和');
-  } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx) {
-    nayinJudgment = `男命纳音${maleNayin}生女命${femaleNayin}，吉。`;
-    goodPoints.push('年柱纳音相生（男→女）');
-  } else if (WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
-    nayinJudgment = `女命纳音${femaleNayin}生男命${maleNayin}，次吉。`;
-  } else if (WUXING_KE[maleNayinWx] === femaleNayinWx) {
-    nayinJudgment = `男命纳音${maleNayin}克女命${femaleNayin}，次凶。`;
-    badPoints.push('年柱纳音相克（男克女）');
-  } else {
-    nayinJudgment = `女命纳音${femaleNayin}克男命${maleNayin}，凶。`;
-    badPoints.push('年柱纳音相克（女克男）');
-  }
+  const nayinJudgment = (() => {
+    if (maleNayinWx === femaleNayinWx) {
+      goodPoints.push('年柱纳音比和');
+      return `纳音比和（${maleNayin}配${femaleNayin}），年命相配，吉。`;
+    } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx) {
+      goodPoints.push('年柱纳音相生（男→女）');
+      return `男命纳音${maleNayin}生女命${femaleNayin}，吉。`;
+    } else if (WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
+      return `女命纳音${femaleNayin}生男命${maleNayin}，次吉。`;
+    } else if (WUXING_KE[maleNayinWx] === femaleNayinWx) {
+      badPoints.push('年柱纳音相克（男克女）');
+      return `男命纳音${maleNayin}克女命${femaleNayin}，次凶。`;
+    } else {
+      badPoints.push('年柱纳音相克（女克男）');
+      return `女命纳音${femaleNayin}克男命${maleNayin}，凶。`;
+    }
+  })();
   narrParts.push(nayinJudgment);
 
   // 天干
-  let ganJudgment: string;
   const ganHe = GAN_HE[maleGan] === femaleGan;
-  if (ganHe) {
-    const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
-    ganJudgment = `天干${maleGan}${femaleGan}相合，化${hua}，为夫妻正合。`;
-    goodPoints.push('年干五合');
-  } else if (isGanKe(maleGan, femaleGan) || isGanKe(femaleGan, maleGan)) {
-    const kePair = isGanKe(maleGan, femaleGan) ? `${maleGan}克${femaleGan}` : `${femaleGan}克${maleGan}`;
-    ganJudgment = `天干${kePair}，祖上不睦，须注意。`;
-    badPoints.push('年干相克');
-  } else {
-    ganJudgment = `天干${maleGan}${femaleGan}无合无克，平。`;
-  }
+  const ganJudgment = (() => {
+    if (ganHe) {
+      const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
+      goodPoints.push('年干五合');
+      return `天干${maleGan}${femaleGan}相合，化${hua}，为夫妻正合。`;
+    } else if (isGanKe(maleGan, femaleGan) || isGanKe(femaleGan, maleGan)) {
+      const kePair = isGanKe(maleGan, femaleGan) ? `${maleGan}克${femaleGan}` : `${femaleGan}克${maleGan}`;
+      badPoints.push('年干相克');
+      return `天干${kePair}，祖上不睦，须注意。`;
+    } else {
+      return `天干${maleGan}${femaleGan}无合无克，平。`;
+    }
+  })();
   narrParts.push(ganJudgment);
 
   // 地支
   const zhiRelResult = zhiRel(maleZhi, femaleZhi);
-  let zhiJudgment: string;
-  if (zhiRelResult === '六合') {
-    zhiJudgment = `地支${maleZhi}${femaleZhi}六合，根基稳固。`;
-    goodPoints.push('年支六合');
-  } else if (zhiRelResult === '三合') {
-    zhiJudgment = `地支${maleZhi}${femaleZhi}三合，根基相投。`;
-    goodPoints.push('年支三合');
-  } else if (zhiRelResult === '六冲') {
-    zhiJudgment = `地支${maleZhi}${femaleZhi}六冲，根基相冲，大凶。`;
-    badPoints.push('年支六冲');
-  } else if (zhiRelResult === '相刑') {
-    zhiJudgment = `地支${maleZhi}${femaleZhi}相刑，根基带刑。`;
-    badPoints.push('年支相刑');
-  } else if (zhiRelResult === '相害') {
-    const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
-    zhiJudgment = `地支${maleZhi}${femaleZhi}相害，根基暗伤。俗云「${haiSaying}」。`;
-    badPoints.push('年支相害');
-  } else {
-    zhiJudgment = `地支${maleZhi}${femaleZhi}无冲无合，平。`;
-  }
+  const zhiJudgment = (() => {
+    if (zhiRelResult === '六合') {
+      goodPoints.push('年支六合');
+      return `地支${maleZhi}${femaleZhi}六合，根基稳固。`;
+    } else if (zhiRelResult === '三合') {
+      goodPoints.push('年支三合');
+      return `地支${maleZhi}${femaleZhi}三合，根基相投。`;
+    } else if (zhiRelResult === '六冲') {
+      badPoints.push('年支六冲');
+      return `地支${maleZhi}${femaleZhi}六冲，根基相冲，大凶。`;
+    } else if (zhiRelResult === '相刑') {
+      badPoints.push('年支相刑');
+      return `地支${maleZhi}${femaleZhi}相刑，根基带刑。`;
+    } else if (zhiRelResult === '相害') {
+      const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
+      badPoints.push('年支相害');
+      return `地支${maleZhi}${femaleZhi}相害，根基暗伤。俗云「${haiSaying}」。`;
+    } else {
+      return `地支${maleZhi}${femaleZhi}无冲无合，平。`;
+    }
+  })();
   narrParts.push(zhiJudgment);
 
   // 生肖
-  let shengXiaoJudgment: string;
   const sx = ZHI_XIAO[maleZhi] ?? '';
   const sxF = ZHI_XIAO[femaleZhi] ?? '';
-  if (zhiRelResult === '六合') {
-    shengXiaoJudgment = `生肖${sx}${sxF}六合，夫妻同心。`;
-  } else if (zhiRelResult === '三合') {
-    shengXiaoJudgment = `生肖${sx}${sxF}三合，夫妻投缘。`;
-  } else if (zhiRelResult === '六冲') {
-    shengXiaoJudgment = `生肖${sx}${sxF}六冲，性格冲突。`;
-  } else if (zhiRelResult === '相刑') {
-    shengXiaoJudgment = `生肖${sx}${sxF}相刑，口角是非。`;
-  } else {
-    shengXiaoJudgment = `生肖${sx}${sxF}无冲无合，平。`;
-  }
+  const shengXiaoJudgment = (() => {
+    if (zhiRelResult === '六合') {
+      return `生肖${sx}${sxF}六合，夫妻同心。`;
+    } else if (zhiRelResult === '三合') {
+      return `生肖${sx}${sxF}三合，夫妻投缘。`;
+    } else if (zhiRelResult === '六冲') {
+      return `生肖${sx}${sxF}六冲，性格冲突。`;
+    } else if (zhiRelResult === '相刑') {
+      return `生肖${sx}${sxF}相刑，口角是非。`;
+    } else {
+      return `生肖${sx}${sxF}无冲无合，平。`;
+    }
+  })();
 
   // 天乙贵人
-  let guiRenJudgment: string;
   const maleGuiRen = TIANYI_GUIREN[maleGan] ?? [];
   const femaleGuiRen = TIANYI_GUIREN[femaleGan] ?? [];
   const hasTianYi = maleGuiRen.includes(femaleZhi) || femaleGuiRen.includes(maleZhi);
-  if (hasTianYi) {
-    guiRenJudgment = '年支互为天乙贵人，婚姻有福，吉。';
-    goodPoints.push('年支天乙贵人');
-  } else {
-    guiRenJudgment = '年支未见天乙贵人。';
-  }
+  const guiRenJudgment = (() => {
+    if (hasTianYi) {
+      goodPoints.push('年支天乙贵人');
+      return '年支互为天乙贵人，婚姻有福，吉。';
+    } else {
+      return '年支未见天乙贵人。';
+    }
+  })();
 
   // 天德月德
-  let tianDeYueDeJudgment: string;
   const hasTianDe = checkTianDe(maleGan, femaleChart.pillars.month.zhi) || checkTianDe(femaleGan, maleChart.pillars.month.zhi);
   const hasYueDe = checkYueDe(maleGan, femaleChart.pillars.month.zhi) || checkYueDe(femaleGan, maleChart.pillars.month.zhi);
   const deParts: string[] = [];
   if (hasTianDe) { deParts.push('天德'); goodPoints.push('年柱带天德'); }
   if (hasYueDe) { deParts.push('月德'); goodPoints.push('年柱带月德'); }
-  tianDeYueDeJudgment = deParts.length > 0
+  const tianDeYueDeJudgment = deParts.length > 0
     ? `年柱带${deParts.join('、')}贵人，化解灾厄，吉。`
     : '年柱未见天德月德。';
 
@@ -185,53 +189,56 @@ export function computeMonthPillar(maleChart: BaziChart, femaleChart: BaziChart)
   narrParts.push(`男命${maleGZ}，女命${femaleGZ}。`);
 
   // 提纲冲
-  let tiGangJudgment: string;
   const tiGangClash = isChong(maleZhi, femaleZhi);
-  if (tiGangClash) {
-    tiGangJudgment = `月令提纲逢冲（${maleZhi}冲${femaleZhi}），家宅不宁，大凶。`;
-    badPoints.push('月柱提纲逢冲');
-  } else {
-    tiGangJudgment = '月令提纲无冲，家宅安宁。';
-    goodPoints.push('月柱提纲无冲');
-  }
+  const tiGangJudgment = (() => {
+    if (tiGangClash) {
+      badPoints.push('月柱提纲逢冲');
+      return `月令提纲逢冲（${maleZhi}冲${femaleZhi}），家宅不宁，大凶。`;
+    } else {
+      goodPoints.push('月柱提纲无冲');
+      return '月令提纲无冲，家宅安宁。';
+    }
+  })();
   narrParts.push(tiGangJudgment);
 
   // 月干
-  let ganJudgment: string;
   const ganHe = GAN_HE[maleGan] === femaleGan;
-  if (ganHe) {
-    const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
-    ganJudgment = `天干${maleGan}${femaleGan}相合，化${hua}，父母和睦。`;
-    goodPoints.push('月干五合');
-  } else if (maleGan === femaleGan) {
-    ganJudgment = `天干${maleGan}${femaleGan}比和，家庭和谐。`;
-  } else {
-    ganJudgment = `天干${maleGan}${femaleGan}无合，平。`;
-  }
+  const ganJudgment = (() => {
+    if (ganHe) {
+      const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
+      goodPoints.push('月干五合');
+      return `天干${maleGan}${femaleGan}相合，化${hua}，父母和睦。`;
+    } else if (maleGan === femaleGan) {
+      return `天干${maleGan}${femaleGan}比和，家庭和谐。`;
+    } else {
+      return `天干${maleGan}${femaleGan}无合，平。`;
+    }
+  })();
   narrParts.push(ganJudgment);
 
   // 月支
   const zhiRelResult = zhiRel(maleZhi, femaleZhi);
-  let zhiJudgment: string;
-  if (zhiRelResult === '六合') {
-    zhiJudgment = `月支${maleZhi}${femaleZhi}六合，家庭和睦。`;
-    goodPoints.push('月支六合');
-  } else if (zhiRelResult === '三合') {
-    zhiJudgment = `月支${maleZhi}${femaleZhi}三合，家庭融洽。`;
-    goodPoints.push('月支三合');
-  } else if (zhiRelResult === '六冲') {
-    zhiJudgment = `月支${maleZhi}${femaleZhi}六冲，月令提纲相冲，家宅不宁，大凶。`;
-    badPoints.push('月支六冲');
-  } else if (zhiRelResult === '相刑') {
-    zhiJudgment = `月支${maleZhi}${femaleZhi}相刑，家庭易生是非。`;
-    badPoints.push('月支相刑');
-  } else if (zhiRelResult === '相害') {
-    const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
-    zhiJudgment = `月支${maleZhi}${femaleZhi}相害，家庭有隔阂。俗云「${haiSaying}」。`;
-    badPoints.push('月支相害');
-  } else {
-    zhiJudgment = `月支${maleZhi}${femaleZhi}无冲合，平。`;
-  }
+  const zhiJudgment = (() => {
+    if (zhiRelResult === '六合') {
+      goodPoints.push('月支六合');
+      return `月支${maleZhi}${femaleZhi}六合，家庭和睦。`;
+    } else if (zhiRelResult === '三合') {
+      goodPoints.push('月支三合');
+      return `月支${maleZhi}${femaleZhi}三合，家庭融洽。`;
+    } else if (zhiRelResult === '六冲') {
+      badPoints.push('月支六冲');
+      return `月支${maleZhi}${femaleZhi}六冲，月令提纲相冲，家宅不宁，大凶。`;
+    } else if (zhiRelResult === '相刑') {
+      badPoints.push('月支相刑');
+      return `月支${maleZhi}${femaleZhi}相刑，家庭易生是非。`;
+    } else if (zhiRelResult === '相害') {
+      const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
+      badPoints.push('月支相害');
+      return `月支${maleZhi}${femaleZhi}相害，家庭有隔阂。俗云「${haiSaying}」。`;
+    } else {
+      return `月支${maleZhi}${femaleZhi}无冲合，平。`;
+    }
+  })();
   narrParts.push(zhiJudgment);
 
   // 纳音
@@ -239,20 +246,21 @@ export function computeMonthPillar(maleChart: BaziChart, femaleChart: BaziChart)
   const femaleNayin = NAYIN_TABLE[femaleGZ] ?? '';
   const maleNayinWx = nayinToWuxing(maleNayin);
   const femaleNayinWx = nayinToWuxing(femaleNayin);
-  let nayinJudgment: string;
-  if (maleNayinWx === femaleNayinWx) {
-    nayinJudgment = `月柱纳音比和（${maleNayin}），家庭根基稳。`;
-  } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx) {
-    nayinJudgment = `月柱纳音相生（${maleNayin}生${femaleNayin}），家庭根基尚可。`;
-  } else if (WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
-    nayinJudgment = `月柱纳音相生（${femaleNayin}生${maleNayin}），家庭根基尚可。`;
-  } else if (WUXING_KE[maleNayinWx] === femaleNayinWx) {
-    nayinJudgment = `月柱纳音相克（${maleNayin}克${femaleNayin}），家庭根基不稳。`;
-    badPoints.push('月柱纳音相克（男克女）');
-  } else {
-    nayinJudgment = `月柱纳音相克（${femaleNayin}克${maleNayin}），家庭根基不稳。`;
-    badPoints.push('月柱纳音相克（女克男）');
-  }
+  const nayinJudgment = (() => {
+    if (maleNayinWx === femaleNayinWx) {
+      return `月柱纳音比和（${maleNayin}），家庭根基稳。`;
+    } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx) {
+      return `月柱纳音相生（${maleNayin}生${femaleNayin}），家庭根基尚可。`;
+    } else if (WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
+      return `月柱纳音相生（${femaleNayin}生${maleNayin}），家庭根基尚可。`;
+    } else if (WUXING_KE[maleNayinWx] === femaleNayinWx) {
+      badPoints.push('月柱纳音相克（男克女）');
+      return `月柱纳音相克（${maleNayin}克${femaleNayin}），家庭根基不稳。`;
+    } else {
+      badPoints.push('月柱纳音相克（女克男）');
+      return `月柱纳音相克（${femaleNayin}克${maleNayin}），家庭根基不稳。`;
+    }
+  })();
   narrParts.push(nayinJudgment);
 
   return {
@@ -284,43 +292,45 @@ export function computeDayPillar(maleChart: BaziChart, femaleChart: BaziChart): 
   narrParts.push(`男命${maleGZ}，女命${femaleGZ}。`);
 
   // 日干
-  let ganJudgment: string;
   const ganHe = GAN_HE[maleGan] === femaleGan;
-  if (ganHe) {
-    const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
-    ganJudgment = `日干${maleGan}${femaleGan}相合，化${hua}，为夫妻之合，上等婚配之兆，二人心意相通。`;
-    goodPoints.push('日干五合（夫妻之合）');
-  } else if (maleGan === femaleGan) {
-    ganJudgment = `日干${maleGan}${femaleGan}比和，夫妻同心。`;
-    goodPoints.push('日干比和');
-  } else {
-    ganJudgment = `日干${maleGan}${femaleGan}无合，夫妻之合不足。`;
-  }
+  const ganJudgment = (() => {
+    if (ganHe) {
+      const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
+      goodPoints.push('日干五合（夫妻之合）');
+      return `日干${maleGan}${femaleGan}相合，化${hua}，为夫妻之合，上等婚配之兆，二人心意相通。`;
+    } else if (maleGan === femaleGan) {
+      goodPoints.push('日干比和');
+      return `日干${maleGan}${femaleGan}比和，夫妻同心。`;
+    } else {
+      return `日干${maleGan}${femaleGan}无合，夫妻之合不足。`;
+    }
+  })();
   narrParts.push(ganJudgment);
 
   // 日支
   const zhiRelResult = zhiRel(maleZhi, femaleZhi);
-  let zhiJudgment: string;
-  if (zhiRelResult === '六合') {
-    zhiJudgment = `日支${maleZhi}${femaleZhi}六合，夫妻宫相合，婚姻根基稳固，夫妻恩爱。`;
-    goodPoints.push('日支六合');
-  } else if (zhiRelResult === '三合') {
-    zhiJudgment = `日支${maleZhi}${femaleZhi}三合，夫妻宫相合，婚姻根基较好。`;
-    goodPoints.push('日支三合');
-  } else if (zhiRelResult === '六冲') {
-    zhiJudgment = `日支${maleZhi}${femaleZhi}六冲，夫妻宫逢冲，婚姻根基不稳，大凶。`;
-    badPoints.push('日支六冲（夫妻宫逢冲）');
-  } else if (zhiRelResult === '相刑') {
-    zhiJudgment = `日支${maleZhi}${femaleZhi}相刑，夫妻宫带刑，婚姻多口角是非。`;
-    badPoints.push('日支相刑');
-  } else if (zhiRelResult === '相害') {
-    const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
-    zhiJudgment = `日支${maleZhi}${femaleZhi}相害，夫妻宫暗伤，感情易生隔阂。俗云「${haiSaying}」。`;
-    badPoints.push('日支相害');
-  } else {
-    zhiJudgment = `日支${maleZhi}${femaleZhi}无冲无合，夫妻宫安。`;
-    goodPoints.push('日支无冲无合');
-  }
+  const zhiJudgment = (() => {
+    if (zhiRelResult === '六合') {
+      goodPoints.push('日支六合');
+      return `日支${maleZhi}${femaleZhi}六合，夫妻宫相合，婚姻根基稳固，夫妻恩爱。`;
+    } else if (zhiRelResult === '三合') {
+      goodPoints.push('日支三合');
+      return `日支${maleZhi}${femaleZhi}三合，夫妻宫相合，婚姻根基较好。`;
+    } else if (zhiRelResult === '六冲') {
+      badPoints.push('日支六冲（夫妻宫逢冲）');
+      return `日支${maleZhi}${femaleZhi}六冲，夫妻宫逢冲，婚姻根基不稳，大凶。`;
+    } else if (zhiRelResult === '相刑') {
+      badPoints.push('日支相刑');
+      return `日支${maleZhi}${femaleZhi}相刑，夫妻宫带刑，婚姻多口角是非。`;
+    } else if (zhiRelResult === '相害') {
+      const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
+      badPoints.push('日支相害');
+      return `日支${maleZhi}${femaleZhi}相害，夫妻宫暗伤，感情易生隔阂。俗云「${haiSaying}」。`;
+    } else {
+      goodPoints.push('日支无冲无合');
+      return `日支${maleZhi}${femaleZhi}无冲无合，夫妻宫安。`;
+    }
+  })();
   narrParts.push(zhiJudgment);
 
   // 特殊日柱
@@ -373,44 +383,47 @@ export function computeDayPillar(maleChart: BaziChart, femaleChart: BaziChart): 
   const femaleNayin = NAYIN_TABLE[femaleGZ] ?? '';
   const maleNayinWx = nayinToWuxing(maleNayin);
   const femaleNayinWx = nayinToWuxing(femaleNayin);
-  let nayinJudgment: string;
-  if (maleNayinWx === femaleNayinWx) {
-    nayinJudgment = `日柱纳音比和（${maleNayin}），夫妻根基相合。`;
-  } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx || WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
-    nayinJudgment = `日柱纳音相生，夫妻根基尚可。`;
-  } else {
-    nayinJudgment = `日柱纳音相克（${maleNayin}克${femaleNayin}），夫妻根基不合。`;
-    badPoints.push('日柱纳音相克');
-  }
+  const nayinJudgment = (() => {
+    if (maleNayinWx === femaleNayinWx) {
+      return `日柱纳音比和（${maleNayin}），夫妻根基相合。`;
+    } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx || WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
+      return `日柱纳音相生，夫妻根基尚可。`;
+    } else {
+      badPoints.push('日柱纳音相克');
+      return `日柱纳音相克（${maleNayin}克${femaleNayin}），夫妻根基不合。`;
+    }
+  })();
   narrParts.push(nayinJudgment);
 
   // 藏干
   const hideGanRel = checkHideGanHe(maleChart.pillars.day.hideGan, femaleChart.pillars.day.hideGan);
-  let hideGanJudgment: string;
-  if (hideGanRel !== '无') {
-    hideGanJudgment = `日支藏干相合（${hideGanRel}），内心深处相互吸引。`;
-    goodPoints.push('日支藏干相合');
-  } else {
-    hideGanJudgment = '日支藏干无合。';
-  }
+  const hideGanJudgment = (() => {
+    if (hideGanRel !== '无') {
+      goodPoints.push('日支藏干相合');
+      return `日支藏干相合（${hideGanRel}），内心深处相互吸引。`;
+    } else {
+      return '日支藏干无合。';
+    }
+  })();
   narrParts.push(hideGanJudgment);
 
   // 配偶星
   const spouseStar = computeSpouseStar(maleChart, femaleChart);
-  let spouseStarJudgment: string;
-  if (spouseStar.qiXingGan && spouseStar.fuXingGan) {
-    spouseStarJudgment = `男命妻星${spouseStar.qiXingGan}（${spouseStar.qiXingStatus}），女命夫星${spouseStar.fuXingGan}（${spouseStar.fuXingStatus}），配偶星得位。`;
-    goodPoints.push('双方配偶星得位');
-  } else if (spouseStar.qiXingGan) {
-    spouseStarJudgment = `男命妻星${spouseStar.qiXingGan}（${spouseStar.qiXingStatus}），女命夫星不显，夫缘薄弱。`;
-    badPoints.push('女方夫星不显');
-  } else if (spouseStar.fuXingGan) {
-    spouseStarJudgment = `男命妻星不显，妻缘薄弱。女命夫星${spouseStar.fuXingGan}（${spouseStar.fuXingStatus}）。`;
-    badPoints.push('男方妻星不显');
-  } else {
-    spouseStarJudgment = '双方配偶星均不显，婚姻缘分薄弱。';
-    badPoints.push('双方配偶星不显');
-  }
+  const spouseStarJudgment = (() => {
+    if (spouseStar.qiXingGan && spouseStar.fuXingGan) {
+      goodPoints.push('双方配偶星得位');
+      return `男命妻星${spouseStar.qiXingGan}（${spouseStar.qiXingStatus}），女命夫星${spouseStar.fuXingGan}（${spouseStar.fuXingStatus}），配偶星得位。`;
+    } else if (spouseStar.qiXingGan) {
+      badPoints.push('女方夫星不显');
+      return `男命妻星${spouseStar.qiXingGan}（${spouseStar.qiXingStatus}），女命夫星不显，夫缘薄弱。`;
+    } else if (spouseStar.fuXingGan) {
+      badPoints.push('男方妻星不显');
+      return `男命妻星不显，妻缘薄弱。女命夫星${spouseStar.fuXingGan}（${spouseStar.fuXingStatus}）。`;
+    } else {
+      badPoints.push('双方配偶星不显');
+      return '双方配偶星均不显，婚姻缘分薄弱。';
+    }
+  })();
   narrParts.push(spouseStarJudgment);
 
   // 夫妻宫综合评价
@@ -418,12 +431,13 @@ export function computeDayPillar(maleChart: BaziChart, femaleChart: BaziChart): 
   if (zhiRelResult === '六冲') fuQiParts.push('逢冲');
   if (zhiRelResult === '相刑') fuQiParts.push('带刑');
   if (zhiRelResult === '相害') fuQiParts.push('暗伤');
-  let fuQiGongJudgment: string;
-  if (fuQiParts.length === 0) {
-    fuQiGongJudgment = '日支无冲无刑无害，婚姻根基稳固。';
-  } else {
-    fuQiGongJudgment = `日支${fuQiParts.join('、')}，婚姻根基受损，须注意。`;
-  }
+  const fuQiGongJudgment = (() => {
+    if (fuQiParts.length === 0) {
+      return '日支无冲无刑无害，婚姻根基稳固。';
+    } else {
+      return `日支${fuQiParts.join('、')}，婚姻根基受损，须注意。`;
+    }
+  })();
 
   return {
     section: {
@@ -456,40 +470,42 @@ export function computeHourPillar(maleChart: BaziChart, femaleChart: BaziChart):
 
   // 时支
   const zhiRelResult = zhiRel(maleZhi, femaleZhi);
-  let zhiJudgment: string;
-  if (zhiRelResult === '六合') {
-    zhiJudgment = `时支${maleZhi}${femaleZhi}六合，子女宫相合，利于子嗣。`;
-    goodPoints.push('时支六合');
-  } else if (zhiRelResult === '三合') {
-    zhiJudgment = `时支${maleZhi}${femaleZhi}三合，子女宫相合，子嗣有缘。`;
-    goodPoints.push('时支三合');
-  } else if (zhiRelResult === '六冲') {
-    zhiJudgment = `时支${maleZhi}${femaleZhi}六冲，子女宫逢冲，不利于嗣。`;
-    badPoints.push('时支六冲');
-  } else if (zhiRelResult === '相刑') {
-    zhiJudgment = `时支${maleZhi}${femaleZhi}相刑，子女宫带刑，不利于嗣。`;
-    badPoints.push('时支相刑');
-  } else if (zhiRelResult === '相害') {
-    const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
-    zhiJudgment = `时支${maleZhi}${femaleZhi}相害，子女宫暗伤。俗云「${haiSaying}」。`;
-    badPoints.push('时支相害');
-  } else {
-    zhiJudgment = `时支${maleZhi}${femaleZhi}无冲无合，子女宫安。`;
-  }
+  const zhiJudgment = (() => {
+    if (zhiRelResult === '六合') {
+      goodPoints.push('时支六合');
+      return `时支${maleZhi}${femaleZhi}六合，子女宫相合，利于子嗣。`;
+    } else if (zhiRelResult === '三合') {
+      goodPoints.push('时支三合');
+      return `时支${maleZhi}${femaleZhi}三合，子女宫相合，子嗣有缘。`;
+    } else if (zhiRelResult === '六冲') {
+      badPoints.push('时支六冲');
+      return `时支${maleZhi}${femaleZhi}六冲，子女宫逢冲，不利于嗣。`;
+    } else if (zhiRelResult === '相刑') {
+      badPoints.push('时支相刑');
+      return `时支${maleZhi}${femaleZhi}相刑，子女宫带刑，不利于嗣。`;
+    } else if (zhiRelResult === '相害') {
+      const haiSaying = getLiuHaiSaying(maleZhi, femaleZhi);
+      badPoints.push('时支相害');
+      return `时支${maleZhi}${femaleZhi}相害，子女宫暗伤。俗云「${haiSaying}」。`;
+    } else {
+      return `时支${maleZhi}${femaleZhi}无冲无合，子女宫安。`;
+    }
+  })();
   narrParts.push(zhiJudgment);
 
   // 时干
-  let ganJudgment: string;
   const ganHe = GAN_HE[maleGan] === femaleGan;
-  if (ganHe) {
-    const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
-    ganJudgment = `天干${maleGan}${femaleGan}相合，化${hua}，子女缘分好。`;
-    goodPoints.push('时干五合');
-  } else if (maleGan === femaleGan) {
-    ganJudgment = `天干${maleGan}${femaleGan}比和，子嗣有缘。`;
-  } else {
-    ganJudgment = `天干${maleGan}${femaleGan}无合，平。`;
-  }
+  const ganJudgment = (() => {
+    if (ganHe) {
+      const hua = GAN_HE_HUA[`${maleGan}${femaleGan}`] ?? '?';
+      goodPoints.push('时干五合');
+      return `天干${maleGan}${femaleGan}相合，化${hua}，子女缘分好。`;
+    } else if (maleGan === femaleGan) {
+      return `天干${maleGan}${femaleGan}比和，子嗣有缘。`;
+    } else {
+      return `天干${maleGan}${femaleGan}无合，平。`;
+    }
+  })();
   narrParts.push(ganJudgment);
 
   // 纳音
@@ -497,20 +513,21 @@ export function computeHourPillar(maleChart: BaziChart, femaleChart: BaziChart):
   const femaleNayin = NAYIN_TABLE[femaleGZ] ?? '';
   const maleNayinWx = nayinToWuxing(maleNayin);
   const femaleNayinWx = nayinToWuxing(femaleNayin);
-  let nayinJudgment: string;
-  if (maleNayinWx === femaleNayinWx) {
-    nayinJudgment = `时柱纳音比和（${maleNayin}），子女根基稳。`;
-  } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx) {
-    nayinJudgment = `时柱纳音相生（${maleNayin}生${femaleNayin}），子女根基尚可。`;
-  } else if (WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
-    nayinJudgment = `时柱纳音相生（${femaleNayin}生${maleNayin}），子女根基尚可。`;
-  } else if (WUXING_KE[maleNayinWx] === femaleNayinWx) {
-    nayinJudgment = `时柱纳音相克（${maleNayin}克${femaleNayin}），子女根基不稳。`;
-    badPoints.push('时柱纳音相克（男克女）');
-  } else {
-    nayinJudgment = `时柱纳音相克（${femaleNayin}克${maleNayin}），子女根基不稳。`;
-    badPoints.push('时柱纳音相克（女克男）');
-  }
+  const nayinJudgment = (() => {
+    if (maleNayinWx === femaleNayinWx) {
+      return `时柱纳音比和（${maleNayin}），子女根基稳。`;
+    } else if (WUXING_SHENG[maleNayinWx] === femaleNayinWx) {
+      return `时柱纳音相生（${maleNayin}生${femaleNayin}），子女根基尚可。`;
+    } else if (WUXING_SHENG[femaleNayinWx] === maleNayinWx) {
+      return `时柱纳音相生（${femaleNayin}生${maleNayin}），子女根基尚可。`;
+    } else if (WUXING_KE[maleNayinWx] === femaleNayinWx) {
+      badPoints.push('时柱纳音相克（男克女）');
+      return `时柱纳音相克（${maleNayin}克${femaleNayin}），子女根基不稳。`;
+    } else {
+      badPoints.push('时柱纳音相克（女克男）');
+      return `时柱纳音相克（${femaleNayin}克${maleNayin}），子女根基不稳。`;
+    }
+  })();
   narrParts.push(nayinJudgment);
 
   return {
@@ -756,11 +773,12 @@ export function analyzeSpouseStarMutualBenefit(
   const maleBad = maleToFemale.rel === '克我';
   const femaleBad = femaleToMale.rel === '克我';
 
-  let level: SpouseStarMutual['level'];
-  if (maleGood && femaleGood) level = '最佳';
-  else if ((maleGood && !maleBad && !femaleBad) || (femaleGood && !maleBad && !femaleBad)) level = '互益';
-  else if (maleBad || femaleBad) level = '慎配';
-  else level = '有瑕';
+  const level: SpouseStarMutual['level'] = (() => {
+    if (maleGood && femaleGood) return '最佳';
+    else if ((maleGood && !maleBad && !femaleBad) || (femaleGood && !maleBad && !femaleBad)) return '互益';
+    else if (maleBad || femaleBad) return '慎配';
+    else return '有瑕';
+  })();
 
   return {
     level,
@@ -792,22 +810,24 @@ function evaluateOneWay(fromDayMaster: string, toSpouseStarGan: string, fromLabe
   const toWx = GAN_WUXING[toSpouseStarGan];
   if (!fromWx || !toWx) return { rel: '无', text: `${fromLabel}方日主五行不明。` };
 
-  let rel: string;
-  if (fromWx === toWx) rel = '同我';
-  else if (WUXING_SHENG[fromWx] === toWx) rel = '我生';
-  else if (WUXING_KE[fromWx] === toWx) rel = '我克';
-  else if (WUXING_SHENG[toWx] === fromWx) rel = '生我';
-  else rel = '克我';
+  const rel = (() => {
+    if (fromWx === toWx) return '同我';
+    else if (WUXING_SHENG[fromWx] === toWx) return '我生';
+    else if (WUXING_KE[fromWx] === toWx) return '我克';
+    else if (WUXING_SHENG[toWx] === fromWx) return '生我';
+    else return '克我';
+  })();
 
-  let text: string;
-  if (rel === '我生' || rel === '同我') {
-    text = `${fromLabel}方日主${fromWx}${rel === '我生' ? '生' : '比和'}对方${toLabel}（${toSpouseStarGan}，${toWx}），旺其配偶星。`;
-  } else if (rel === '生我') {
-    text = `${fromLabel}方日主${fromWx}受对方${toLabel}（${toSpouseStarGan}，${toWx}）所生，得配偶助力。`;
-  } else if (rel === '我克') {
-    text = `${fromLabel}方日主${fromWx}克对方${toLabel}（${toSpouseStarGan}，${toWx}），耗损配偶缘分。`;
-  } else {
-    text = `${fromLabel}方日主${fromWx}被对方${toLabel}（${toSpouseStarGan}，${toWx}）所克，配偶星受压。`;
-  }
+  const text = (() => {
+    if (rel === '我生' || rel === '同我') {
+      return `${fromLabel}方日主${fromWx}${rel === '我生' ? '生' : '比和'}对方${toLabel}（${toSpouseStarGan}，${toWx}），旺其配偶星。`;
+    } else if (rel === '生我') {
+      return `${fromLabel}方日主${fromWx}受对方${toLabel}（${toSpouseStarGan}，${toWx}）所生，得配偶助力。`;
+    } else if (rel === '我克') {
+      return `${fromLabel}方日主${fromWx}克对方${toLabel}（${toSpouseStarGan}，${toWx}），耗损配偶缘分。`;
+    } else {
+      return `${fromLabel}方日主${fromWx}被对方${toLabel}（${toSpouseStarGan}，${toWx}）所克，配偶星受压。`;
+    }
+  })();
   return { rel, text };
 }

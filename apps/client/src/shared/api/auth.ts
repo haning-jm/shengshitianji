@@ -1,4 +1,5 @@
 import { request } from './client';
+import { ENDPOINTS } from './endpoints';
 
 const DEVICE_ID_KEY = 'zw_device_id';
 const FINGERPRINT_KEY = 'zw_fingerprint';
@@ -8,10 +9,18 @@ export const USER_ID_KEY = 'zw_user_id';
 export const USERNAME_KEY = 'zw_username';
 
 export function setToken(token: string): void {
-  localStorage.setItem(TOKEN_KEY, token);
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // localStorage 不可用（隐私模式/配额满等）时静默忽略，不中断登录流程
+  }
 }
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
 }
 export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
@@ -121,7 +130,7 @@ export async function getOrCreateDeviceId(): Promise<string> {
 export async function loginGuest(): Promise<GuestLoginResponse> {
   // 网页端用浏览器指纹作为 device_id
   const fingerprint = await generateFingerprint();
-  const data = await request<GuestLoginResponse>('/auth/guest', {
+  const data = await request<GuestLoginResponse>(ENDPOINTS.guestLogin, {
     method: 'POST',
     body: JSON.stringify({ device_id: fingerprint, platform: 'web' }),
   });
@@ -130,7 +139,7 @@ export async function loginGuest(): Promise<GuestLoginResponse> {
   // 已注册用户回访，拉取用户名；游客登录则清除可能残留的旧用户名
   if (data.is_registered) {
     try {
-      const me = await request<UserInfoResponse>('/auth/me');
+      const me = await request<UserInfoResponse>(ENDPOINTS.me);
       if (me.username) {
         localStorage.setItem(USERNAME_KEY, me.username);
       } else {
@@ -152,7 +161,7 @@ export async function register(
   password: string,
 ): Promise<AuthResponse> {
   const fingerprint = await generateFingerprint();
-  const data = await request<AuthResponse>('/auth/register', {
+  const data = await request<AuthResponse>(ENDPOINTS.register, {
     method: 'POST',
     body: JSON.stringify({ username, password, fingerprint }),
   });
@@ -166,7 +175,7 @@ export async function login(
   username: string,
   password: string,
 ): Promise<AuthResponse> {
-  const data = await request<AuthResponse>('/auth/login', {
+  const data = await request<AuthResponse>(ENDPOINTS.login, {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   });
@@ -177,7 +186,7 @@ export async function login(
 }
 
 export async function getUserInfo(): Promise<UserInfoResponse> {
-  return request<UserInfoResponse>('/auth/me');
+  return request<UserInfoResponse>(ENDPOINTS.me);
 }
 
 // ==================== Helpers ====================

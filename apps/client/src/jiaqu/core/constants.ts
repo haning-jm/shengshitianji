@@ -165,23 +165,21 @@ export const HUANGHEI_LUCKY: ReadonlySet<string> = new Set([
 export const SI_LI_JIE_QI: readonly string[] = ['春分', '夏至', '秋分', '冬至'];
 export const SI_JUE_JIE_QI: readonly string[] = ['立春', '立夏', '立秋', '立冬'];
 
-// ===== 红鸾 / 天喜（以女命年支起，嫁娶吉神）=====
+// 红鸾/天喜 已移至 shared/bazi/constants.ts，直接 import { HONG_LUAN, TIAN_XI } 即可
 
-/**
- * 红鸾日（以女命年支起，逆行）
- *   子年红鸾在卯，丑→寅，寅→丑，卯→子，辰→亥，巳→戌，
- *   午→酉，未→申，申→未，酉→午，戌→巳，亥→辰
- *
- * 天喜 = 红鸾对宫（红鸾 + 6）
- *
- * 嫁娶日支合红鸾或天喜，主喜庆。
- */
-export const HONG_LUAN: Record<string, string> = {
-  子: '卯', 丑: '寅', 寅: '丑', 卯: '子', 辰: '亥', 巳: '戌',
-  午: '酉', 未: '申', 申: '未', 酉: '午', 戌: '巳', 亥: '辰',
+// ===== 展示常量（页面 UI 用） =====
+
+/** 星期中文映射 */
+export const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
+
+/** 行嫁月份类型颜色 */
+export const XINGJIA_COLOR: Record<XingJiaMonthType, string> = {
+  '大利': 'var(--zw-green-trad)',
+  '小利': 'var(--zw-green-trad)',
+  '妨翁姑': 'var(--zw-orange-trad)',
+  '妨父母': 'var(--zw-orange-trad)',
+  '妨夫主': 'var(--zw-red-trad)',
+  '妨女身': 'var(--zw-red-trad)',
 };
 
-export const TIAN_XI: Record<string, string> = {
-  子: '酉', 丑: '申', 寅: '未', 卯: '午', 辰: '巳', 巳: '辰',
-  午: '卯', 未: '寅', 申: '丑', 酉: '子', 戌: '亥', 亥: '戌',
-};
+

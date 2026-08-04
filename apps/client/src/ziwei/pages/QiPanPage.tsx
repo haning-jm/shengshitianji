@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/shared/constants/routes';
 import { BirthForm } from '@/shared/components/BirthForm';
 import { useChartStore } from '@/ziwei/store/chartStore';
 import { MingPanPage } from '@/ziwei/pages/MingPanPage';
@@ -12,7 +13,7 @@ export function QiPanPage() {
   const handleSubmit = async (birthInfo: Parameters<typeof generate>[0]) => {
     await generate(birthInfo);
     if (!isMobileViewport()) {
-      navigate('/ming-pan');
+      navigate(ROUTES.mingPan);
     }
   };
 

@@ -1,3 +1,4 @@
+// oxlint-disable react/only-export-components -- 本文件为图标工厂模式（createIcon 返回组件），Fast Refresh 规则不适用
 import type { SVGProps } from 'react';
 
 export type LucideIcon = React.ComponentType<SVGProps<SVGSVGElement>>;

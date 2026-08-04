@@ -72,8 +72,17 @@ export function DiagramRow({
       onClick={handleClick}
     >
       <div
-        className={clsx('grid gap-5 px-1 h-full items-center', IS_NATIVE_PHONE ? 'py-0.5' : 'py-1.5')}
-        style={{ gridTemplateColumns: IS_NATIVE_PHONE ? (showNayin ? 'auto auto auto auto auto auto 1fr' : 'auto auto auto auto auto 1fr') : (showNayin ? 'repeat(6, minmax(0, 1fr)) auto' : 'repeat(5, minmax(0, 1fr)) auto') }}
+        className={clsx('grid px-1 h-full items-center', IS_NATIVE_PHONE ? 'py-0.5' : 'py-1.5')}
+        style={{
+          // 手机端保持原布局；PC/网页端使用固定列模板：六神/六亲/干支/纳音/世应/爻符号固定宽度，
+          // 神煞列占剩余空间（minmax），保证每行列宽一致、两卦竖直对齐，不再每行独立均分导致参差
+          gap: IS_NATIVE_PHONE ? '20px' : '4px',
+          gridTemplateColumns: IS_NATIVE_PHONE
+            ? (showNayin ? 'auto auto auto auto auto auto 1fr' : 'auto auto auto auto auto 1fr')
+            : (showNayin
+              ? '1.25rem 1.375rem 1.25rem 1.75rem 0.875rem 2rem minmax(4rem, 1fr)'
+              : '1.25rem 1.375rem 1.25rem 0.875rem 2rem minmax(4rem, 1fr)')
+        }}
       >
         {/* 六神 */}
         <div className={clsx('text-zw-text-tertiary', IS_NATIVE_PHONE && 'truncate')}>
@@ -107,7 +116,6 @@ export function DiagramRow({
           {isWorld && '世'}
           {isResponse && '应'}
         </div>
-
         {/* 爻符号：PC/网页端用 CSS 画线避免字符 baseline 不齐；Android 保持原字符渲染 */}
         {IS_NATIVE_PHONE ? (
           <div className="flex items-center justify-center font-mono text-[0.625rem] leading-tight">
@@ -134,8 +142,8 @@ export function DiagramRow({
           </div>
         )}
 
-        {/* 神煞 */}
-        <div className="text-right text-[0.5rem] leading-tight whitespace-nowrap">
+        {/* 神煞：PC/网页端左对齐保持与全表对齐线一致；手机端右对齐不变 */}
+        <div className={clsx('text-[0.5rem] leading-tight whitespace-nowrap', IS_NATIVE_PHONE ? 'text-right' : 'text-left')}>
           {showGodEvil && godEvils && godEvils.length > 0 && (
             <>
               {godEvils.map((g, i) => (

@@ -1,10 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import type { ZiweiChart } from '@/ziwei/core/types';
 import { generateZiweiInterpretation, type InterpretLayer } from '@/ziwei/core/ziwei-interpretation';
 import { verifyZiweiInterpretation } from '@/ziwei/core/ziwei-verify';
 import { useChartStore } from '@/ziwei/store/chartStore';
 import { AIChat, type InterpretPayload } from '@/shared/components/AIChat';
-import { parseQuestionIntent, type QuestionIntent } from '@/ziwei/core/question-intent';
+import { parseQuestionIntent, formatLunarDate, type QuestionIntent } from '@/ziwei/core/question-intent';
 import { generateHoroscopeChart } from '@/ziwei/core/horoscope';
 import {
   getSiHuaByStem, getDaXianSiHua,
@@ -50,6 +50,9 @@ function buildLayers(nativeChart: ZiweiChart, intent: QuestionIntent): Interpret
     const layerChart = generateHoroscopeChart(nativeChart, view, params);
     let siHua: InterpretLayer['siHua'] = null;
     let label = '';
+    // 问题中提到农历日期（如"六月初一"）时，流月/流日/流时层名追加农历标注，
+    // 让 AI 输出带农历、用户一眼能对上"我问的农历X月X日"对应哪个公历盘
+    const lunarSuffix = intent.lunar ? `·${formatLunarDate(intent.lunar)}` : '';
 
     if (view === 'daxian') {
       const dx = nativeChart.daXians[params.daXianIndex];
@@ -69,18 +72,18 @@ function buildLayers(nativeChart: ZiweiChart, intent: QuestionIntent): Interpret
       // 流月四化需日作为节气月判定锚点，未指定日时取月中(15)近似
       const sh = getLiuYueSiHua(params.liunianYear, params.liuyueMonth, params.liuriDay || 15);
       // label 带月柱干支（如"丙午月"），让 AI 原文照抄不再自行推算月干（避免把6月丙午月错算成乙巳月）
-      label = `流月盘（${params.liunianYear}年${params.liuyueMonth}月·${sh.stemBranch}月）`;
+      label = `流月盘（${params.liunianYear}年${params.liuyueMonth}月·${sh.stemBranch}月${lunarSuffix}）`;
       siHua = { stemName: sh.stemName, stemBranch: sh.stemBranch, transforms: sh.transforms };
     } else if (view === 'liuri') {
       const sh = getLiuRiSiHua(params.liunianYear, params.liuyueMonth, params.liuriDay);
       // label 带日柱干支，让 AI 原文照抄不再自行推算日干
-      label = `流日盘（${params.liunianYear}年${params.liuyueMonth}月${params.liuriDay}日·${sh.stemBranch}日）`;
+      label = `流日盘（${params.liunianYear}年${params.liuyueMonth}月${params.liuriDay}日·${sh.stemBranch}日${lunarSuffix}）`;
       siHua = { stemName: sh.stemName, stemBranch: sh.stemBranch, transforms: sh.transforms };
     } else if (view === 'liushi') {
       const sh = getLiuShiSiHua(params.liunianYear, params.liuyueMonth, params.liuriDay, params.liushiBranch);
       const branchName = BRANCHES[params.liushiBranch] ?? '';
       // label 带时柱干支，让 AI 原文照抄不再自行推算时干
-      label = `流时盘（${params.liunianYear}年${params.liuyueMonth}月${params.liuriDay}日 ${branchName}时·${sh.stemBranch}时）`;
+      label = `流时盘（${params.liunianYear}年${params.liuyueMonth}月${params.liuriDay}日 ${branchName}时·${sh.stemBranch}时${lunarSuffix}）`;
       siHua = { stemName: sh.stemName, stemBranch: sh.stemBranch, transforms: sh.transforms };
     }
 
@@ -100,9 +103,13 @@ export function ZiweiAIChat({ onQuotaChanged }: ZiweiAIChatProps) {
   const liuyueMonth = useChartStore((s) => s.liuyueMonth);
   const liuriDay = useChartStore((s) => s.liuriDay);
   const liushiBranch = useChartStore((s) => s.liushiBranch);
-  // 「纯净提示词测试」开关：开启后只发命盘数据+用户问题（零提示词约束），
-  // 用于 A/B 对照判断解读错误是大模型自身编造还是提示词约束过载
-  const [cleanPrompt, setCleanPrompt] = useState(false);
+  // 排盘 UI 状态 setter：问题带明确时间词时同步跳转盘面到对应运限层，方便核对宫格
+  const setTimeView = useChartStore((s) => s.setTimeView);
+  const setDaXianIndex = useChartStore((s) => s.setDaXianIndex);
+  const setLiunianYear = useChartStore((s) => s.setLiunianYear);
+  const setLiuyueMonth = useChartStore((s) => s.setLiuyueMonth);
+  const setLiuriDay = useChartStore((s) => s.setLiuriDay);
+  const setLiushiBranch = useChartStore((s) => s.setLiushiBranch);
 
   const buildPayload = useCallback(
     (question: string): InterpretPayload | null => {
@@ -113,6 +120,18 @@ export function ZiweiAIChat({ onQuotaChanged }: ZiweiAIChatProps) {
         nativeChart,
         state: { daXianIndex, liunianYear, liuyueMonth, liuriDay, liushiBranch, timeView },
       });
+
+      // 问题带明确时间词（问某年/某月/某日/某时）时，同步把排盘 UI 跳到最细粒度对应层与参数，
+      // 用户提问后盘面自动显示所问时间（如"后年六月初五"→自动切到流日盘），无需手动选。
+      // 无时间词（如"命盘如何"）保持当前停留视图，不打扰正在看的盘。
+      if (intent.granularity !== 'none' && intent.questionView !== 'mingpan') {
+        setTimeView(intent.questionView);
+        setDaXianIndex(intent.params.daXianIndex);
+        setLiunianYear(intent.params.liunianYear);
+        setLiuyueMonth(intent.params.liuyueMonth);
+        setLiuriDay(intent.params.liuriDay);
+        setLiushiBranch(intent.params.liushiBranch);
+      }
 
       // 多层排盘 + 四化计算（代码排盘，AI 只解读）
       const layers = buildLayers(nativeChart, intent);
@@ -132,13 +151,11 @@ export function ZiweiAIChat({ onQuotaChanged }: ZiweiAIChatProps) {
           // 叠加层数
           layerCount: intent.layers.length,
           hasYunxianStack: intent.layers.length > 1,
-          // 纯净提示词测试开关：服务端据此改用零约束提示词（只发数据+问题）
-          cleanPrompt,
         },
         question,
       };
     },
-    [nativeChart, timeView, daXianIndex, liunianYear, liuyueMonth, liuriDay, liushiBranch, cleanPrompt],
+    [nativeChart, timeView, daXianIndex, liunianYear, liuyueMonth, liuriDay, liushiBranch, setTimeView, setDaXianIndex, setLiunianYear, setLiuyueMonth, setLiuriDay, setLiushiBranch],
   );
 
   // 解读完成后的数据一致性校验：AI 引用的宫干支/四化必须出自客户端排盘数据，
@@ -192,20 +209,6 @@ export function ZiweiAIChat({ onQuotaChanged }: ZiweiAIChatProps) {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {nativeChart && (
-        <label
-          className="flex items-center justify-end gap-1 px-1 pb-1.5 shrink-0 text-[0.6875rem] text-zw-text-tertiary cursor-pointer select-none"
-          title="A/B 对照：只发命盘数据+用户问题（零提示词约束），用于判断解读错误是模型编造还是提示词约束过载"
-        >
-          <input
-            type="checkbox"
-            checked={cleanPrompt}
-            onChange={(e) => setCleanPrompt(e.target.checked)}
-            className="accent-zw-accent w-3.5 h-3.5"
-          />
-          纯净提示词测试
-        </label>
-      )}
       <AIChat
         dataReady={!!nativeChart}
         emptyTitle="紫微待排盘"

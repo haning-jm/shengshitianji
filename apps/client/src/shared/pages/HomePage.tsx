@@ -7,14 +7,15 @@ import {
   HeartIcon,
   MergeIcon,
 } from '@/shared/components/layout/icons';
+import { ROUTES } from '@/shared/constants/routes';
 
 const FEATURES = [
-  { to: '/ziwei', icon: SparklesIcon, name: '紫微斗数', desc: '十二宫排盘 · 三方四正 · 大限流年' },
-  { to: '/liuyao', icon: BagIcon, name: '六爻纳甲', desc: '摇卦起卦 · 六亲六神 · 变卦详解' },
-  { to: '/meihua', icon: HexagonIcon, name: '梅花易数', desc: '时间起卦 · 体用生克 · 卦象解读' },
-  { to: '/bazi', icon: CompassIcon, name: '子平八字', desc: '四柱排盘 · 十神格局 · 大运流年' },
-  { to: '/hehun', icon: MergeIcon, name: '八字合婚', desc: '双方八字 · 婚配分析 · 专业报告' },
-  { to: '/jiaqu', icon: HeartIcon, name: '嫁娶择日', desc: '良辰吉日 · 干支宜忌 · 择日详批' },
+  { to: ROUTES.ziwei, icon: SparklesIcon, name: '紫微斗数', desc: '十二宫排盘 · 三方四正 · 大限流年' },
+  { to: ROUTES.liuyao, icon: BagIcon, name: '六爻纳甲', desc: '摇卦起卦 · 六亲六神 · 变卦详解' },
+  { to: ROUTES.meihua, icon: HexagonIcon, name: '梅花易数', desc: '时间起卦 · 体用生克 · 卦象解读' },
+  { to: ROUTES.bazi, icon: CompassIcon, name: '子平八字', desc: '四柱排盘 · 十神格局 · 大运流年' },
+  { to: ROUTES.hehun, icon: MergeIcon, name: '八字合婚', desc: '双方八字 · 婚配分析 · 专业报告' },
+  { to: ROUTES.jiaqu, icon: HeartIcon, name: '嫁娶择日', desc: '良辰吉日 · 干支宜忌 · 择日详批' },
 ];
 
 export function HomePage() {

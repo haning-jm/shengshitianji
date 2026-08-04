@@ -16,16 +16,21 @@ import { Picker } from '@/shared/components/Picker';
 interface DivineInputProps {
   mode: 'hexagram' | 'meihua';
   locked: boolean;
+  /** 起卦成功回调（六爻模式：携带所问之事，供父组件自动触发 AI 解读） */
+  onDivined?: (question: string) => void;
 }
 
 type ActiveMethod = MeiHuaMethodId | 'coin';
 
-export function DivineInput({ mode, locked }: DivineInputProps) {
-  const { divine, divineMeiHua, setCurrentMeihuaMethod } = useHexagramStore();
+export function DivineInput({ mode, locked, onDivined }: DivineInputProps) {
+  const { divine, divineMeiHua, setCurrentMeihuaMethod, question, setQuestion } = useHexagramStore();
   const [activeMethod, setActiveMethod] = useState<ActiveMethod>(
     mode === 'hexagram' ? 'coin' : 'year-month-time'
   );
   const [error, setError] = useState<string | null>(null);
+
+  // 梅花"所问何事"输入：本地维护，起卦成功且非空时写入 store 并自动触发 AI 解读
+  const [meihuaQuestion, setMeihuaQuestion] = useState('');
 
   // 铜钱起卦：手动输入爻结果
   const [coinValues, setCoinValues] = useState<(number | null)[]>([null, null, null, null, null, null]);
@@ -36,16 +41,33 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
     setCoinValues(newValues);
   };
 
+  // 起卦成功 → 通知父组件自动触发 AI 解读（一事一占：问题来自"所问何事"输入框）
+  const triggerDivined = () => {
+    if (mode === 'hexagram') {
+      const q = useHexagramStore.getState().question.trim();
+      if (q) onDivined?.(q);
+    } else if (mode === 'meihua') {
+      const q = meihuaQuestion.trim();
+      if (q) {
+        // 写入 store 供存档引用（divineMeiHua 会把 question 覆盖为起卦参数，这里恢复为所问之事）
+        useHexagramStore.getState().setQuestion(q);
+        onDivined?.(q);
+      }
+    }
+  };
+
   const handleCoinDivine = () => {
     const valid = coinValues.every(v => v !== null);
     if (!valid) return;
     divine(coinValues as number[], 'coin');
+    triggerDivined();
   };
 
   const handleRandomCoin = () => {
     const symbols = hexagramCore.randomSymbols('hexagram');
     setCoinValues(symbols);
     divine(symbols, 'coin');
+    triggerDivined();
   };
 
   // 新方法：调用 divineMeiHua
@@ -53,6 +75,7 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
     setError(null);
     try {
       divineMeiHua(methodId, params);
+      triggerDivined();
     } catch (e) {
       setError(e instanceof Error ? e.message : '起卦失败');
     }
@@ -214,7 +237,20 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
   return (
     <div className="bg-zw-bg-secondary rounded p-1 space-y-1">
       {mode === 'meihua' ? (
-        <div className="flex items-center gap-1.5">
+        <div>
+          {/* 所问何事：梅花讲究"心动则占、无事不占"，起卦前必须先想好所问之事（心念专一） */}
+          <div className="mb-1.5">
+            <label className="block text-center text-[0.625rem] text-zw-gold font-bold mb-1">所问何事</label>
+            <textarea
+              value={meihuaQuestion}
+              onChange={(e) => setMeihuaQuestion(e.target.value)}
+              disabled={locked}
+              rows={3}
+              placeholder="请先输入所问之事再起卦（如：问明日出行是否顺利）"
+              className="w-full bg-zw-bg-primary border border-zw-border rounded px-1.5 py-1 text-[0.625rem] text-zw-text-primary disabled:opacity-50 resize-none"
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
           <span className="text-[0.625rem] text-zw-gold font-bold shrink-0">起卦方式</span>
           <Picker
             value={activeMethod}
@@ -387,15 +423,28 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
 
           <button
             onClick={methodHandlers[activeMethod]?.handler}
-            disabled={locked}
+            disabled={locked || !meihuaQuestion.trim()}
             className="shrink-0 px-3 py-1 bg-zw-accent text-white rounded text-[0.625rem] hover:bg-zw-accent/80 disabled:opacity-50"
           >
             {methodHandlers[activeMethod]?.label || '起卦'}
           </button>
+          </div>
         </div>
       ) : (
         /* 六爻铜钱起卦 */
         <div>
+          {/* 所问何事：六爻讲究"一事一占、无事不占"，起卦前必须先想好所问之事（心念专一） */}
+          <div className="mb-1.5">
+            <label className="block text-center text-[0.625rem] text-zw-gold font-bold mb-1">所问何事</label>
+            <textarea
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              disabled={locked}
+              rows={3}
+              placeholder="请先输入所问之事再起卦（如：问后年家中是否有大事）"
+              className="w-full bg-zw-bg-primary border border-zw-border rounded px-1.5 py-1 text-[0.625rem] text-zw-text-primary disabled:opacity-50 resize-none"
+            />
+          </div>
           {error && (
             <div className="mb-2 p-2 rounded bg-zw-danger/10 text-zw-danger text-[0.6875rem]">{error}</div>
           )}
@@ -406,7 +455,7 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
                   const label = ['初', '二', '三', '四', '五', '上'][i];
                   return (
                     <div key={i} className="flex flex-col items-center gap-0.5">
-                      <span className="text-[0.5rem] text-zw-text-tertiary">{label}</span>
+                      <span className={`text-[0.5rem] ${val !== null ? 'text-zw-accent' : 'text-zw-text-tertiary'}`}>{label}</span>
                       <Picker
                         value={val === null ? '' : String(val)}
                         onChange={(v) => {
@@ -422,24 +471,24 @@ export function DivineInput({ mode, locked }: DivineInputProps) {
                         ]}
                         placeholder="--"
                         disabled={locked}
-                        className="w-full"
+                        className={`w-full ${val !== null ? 'ring-1 ring-zw-accent bg-zw-accent/5' : ''}`}
                       />
                     </div>
                   );
                 })}
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex justify-center gap-0.5">
                 <button
                   onClick={handleCoinDivine}
-                  disabled={locked || !coinValues.every(v => v !== null)}
-                  className="flex-1 py-1 bg-zw-accent text-white rounded text-[0.625rem] hover:bg-zw-accent/80 disabled:opacity-50"
+                  disabled={locked || !coinValues.every(v => v !== null) || !question.trim()}
+                  className="px-2 py-0.5 bg-zw-accent text-white rounded text-[0.6rem] whitespace-nowrap hover:bg-zw-accent/80 disabled:opacity-50"
                 >
                   手动起卦
                 </button>
                 <button
                   onClick={handleRandomCoin}
-                  disabled={locked}
-                  className="flex-1 py-1 bg-zw-bg-primary border border-zw-border rounded text-[0.625rem] text-zw-text-secondary hover:bg-zw-border disabled:opacity-50"
+                  disabled={locked || !question.trim()}
+                  className="px-2 py-0.5 bg-zw-bg-primary border border-zw-border rounded text-[0.6rem] whitespace-nowrap text-zw-text-secondary hover:bg-zw-border disabled:opacity-50"
                 >
                   随机掷币
                 </button>

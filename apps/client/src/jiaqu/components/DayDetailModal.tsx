@@ -4,7 +4,8 @@
  * 展示当日公历、农历、日柱、黄黑道、周堂、星宿、宜忌等关键信息。
  */
 import type { JiaquDayResult } from '@/jiaqu/core';
-import { InfoRow, WEEKDAY_CN, XINGJIA_COLOR } from './helpers';
+import { InfoRow } from './helpers';
+import { WEEKDAY_CN, XINGJIA_COLOR } from '@/jiaqu/core/constants';
 
 export function DayDetailModal({
   day, onClose,

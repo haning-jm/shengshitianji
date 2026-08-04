@@ -75,6 +75,10 @@ AI 解读统一走 `/interpret` 流式接口：
 
 本项目使用的主要开源库及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+## 如何贡献
+
+欢迎提交 Issue 与 Pull Request。参与前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（代码规范与提交流程）和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)（社区行为准则）。
+
 ## 许可
 
 详见 LICENSE 文件。

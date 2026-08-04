@@ -4,7 +4,7 @@
  * 所有数据严格依据《渊海子平》《三命通会》《滴天髓》传统书房派规则。
  * 神煞起例按传统通法（不偏任一盲派），保证可复现、可校验。
  */
-import type { WuXing, YinYang, DiShi } from './types';
+import type { WuXing, YinYang } from './types';
 
 // ===== 天干地支 =====
 
@@ -70,7 +70,7 @@ export function getWuxingRelation(me: WuXing, other: WuXing): WuxingRelation {
 
 // ===== 60甲子 =====
 
-export const JIAZI: readonly string[] = [
+const JIAZI: readonly string[] = [
   '甲子', '乙丑', '丙寅', '丁卯', '戊辰', '己巳', '庚午', '辛未', '壬申', '癸酉',
   '甲戌', '乙亥', '丙子', '丁丑', '戊寅', '己卯', '庚辰', '辛巳', '壬午', '癸未',
   '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯', '壬辰', '癸巳',
@@ -105,10 +105,6 @@ export function nayinToWuxing(nayin: string): WuXing {
 }
 
 // ===== 十二长生势 =====
-
-export const DISHI_LIST: readonly DiShi[] = [
-  '长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养',
-];
 
 // ===== 神煞起例数据表 =====
 

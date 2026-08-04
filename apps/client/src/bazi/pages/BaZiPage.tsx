@@ -7,7 +7,7 @@ import { PageToolbar } from '@/shared/components/PageToolbar';
 import { HistoryModal } from '@/shared/components/HistoryModal';
 import { SettingsModal } from '@/shared/components/SettingsModal';
 import { buildBaziChart } from '@/shared/bazi/algorithm';
-import type { BaziChart } from '@/shared/bazi/types';
+import type { BaziChart, Pillar } from '@/shared/bazi/types';
 import type { BirthInfo } from '@/shared/types/birth-info';
 import { toast } from '@/shared/components/toast';
 
@@ -39,6 +39,22 @@ function saveHistory(items: BaziHistoryItem[]) {
   }
 }
 
+// 校验从 localStorage 恢复的 chart 结构是否完整。
+// 旧版本或损坏数据缺字段会让 BaziChartBoard 渲染时访问 undefined（如 hideGan.map）而崩溃，
+// 此处先校验，不合格的直接清除（用户下次起盘即可重新生成）。
+function isValidChart(c: unknown): c is BaziChart {
+  if (!c || typeof c !== 'object') return false;
+  const chart = c as BaziChart;
+  const p = chart.pillars;
+  if (!p || !chart.birthInfo || !chart.dayMaster || !Array.isArray(chart.daYuns)) return false;
+  const okPillar = (pill: Pillar | undefined) =>
+    !!pill &&
+    typeof pill.ganZhi === 'string' &&
+    Array.isArray(pill.hideGan) &&
+    Array.isArray(pill.hideGanShiShen);
+  return okPillar(p.year) && okPillar(p.month) && okPillar(p.day) && okPillar(p.time);
+}
+
 export function BaZiPage() {
   const [chart, setChart] = useState<BaziChart | null>(null);
   const [error, setError] = useState<string>('');
@@ -63,12 +79,19 @@ export function BaZiPage() {
   const chartDataRef = useRef(chart);
   chartDataRef.current = chart;
 
-  // 挂载时：locked 则从 localStorage 恢复 chart
+  // 挂载时：locked 则从 localStorage 恢复 chart（校验结构，避免旧数据渲染崩溃）
   useEffect(() => {
     if (lockedRef.current) {
       try {
         const raw = localStorage.getItem(BAZI_CHART_KEY);
-        if (raw) setChart(JSON.parse(raw));
+        if (raw) {
+          const c: unknown = JSON.parse(raw);
+          if (isValidChart(c)) {
+            setChart(c);
+          } else {
+            localStorage.removeItem(BAZI_CHART_KEY);
+          }
+        }
       } catch { /* ignore */ }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

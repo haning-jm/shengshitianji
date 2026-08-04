@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useLayoutEffect, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/ziwei/core/types';
 import { BRANCHES, STEMS } from '@/ziwei/core/constants';
@@ -7,18 +7,30 @@ import PalaceCell from './PalaceCell';
 import { IS_NATIVE_PHONE } from '@/shared/utils/viewport';
 import type { TimeView } from './TimeNav';
 import { Lunar } from 'lunar-javascript';
+import { clsx } from 'clsx';
 
 interface ChartBoardProps {
+  /** 紫微命盘数据 */
   chart: ZiweiChart;
+  /** 当前时间视图（本命/大限/流年/流月/流日/流时），决定宫位高亮与四化展示 */
   timeView: TimeView;
+  /** 大限索引（缺省时取命盘当前大限），大限视图下用于定位高亮宫位 */
   daXianIndex?: number;
+  /** 流年年号（时间视图为流年及以下层级时的年份基准） */
   liunianYear: number;
+  /** 流月序号（可选，缺省按 1 月展示） */
   liuyueMonth?: number;
+  /** 流日序号（可选，缺省按 1 日展示） */
   liuriDay?: number;
+  /** 流时地支序号（可选，缺省按 0=子时展示） */
   liushiBranch?: number;
+  /** 点击星曜时的回调 */
   onStarSelect?: (star: Star, palace: Palace) => void;
+  /** 点击宫位时的回调（再次点击同一宫位会传 null 表示取消选中） */
   onPalaceSelect?: (palace: Palace | null) => void;
+  /** 点击四化标识时的回调 */
   onSiHuaClick?: (starName: string, siHua: string, view: TimeView) => void;
+  /** 外部指定的高亮宫位（优先级高于内部选中状态） */
   highlightedPalace?: Palace | null;
 }
 
@@ -65,6 +77,37 @@ export default function ChartBoard({
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
+  // PC/网页端：命盘随容器宽度等比放大（与六爻/梅花/八字一致）；手机端不缩放。
+  // 紫微宫格为自适应布局（1fr），缩放前先固定基准布局宽，再按容器宽度 zoom 等比放大，
+  // 宫格、文字、行高整体同步增大，保持正方形比例。
+  const BOARD_BASE_WIDTH = 560;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    if (IS_NATIVE_PHONE) return;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    // 以固定基准宽 560 计算 zoom；12px 阈值过滤滚动条出现/消失造成的宽度抖动，
+    // 避免 zoom 微变 → 宫格高度微变 → 滚动条状态翻转 → 宽度再变的无限反馈（宫格发抖）。
+    let lastWidth = 0;
+    const compute = () => {
+      const w = wrap.clientWidth;
+      if (!w) return;
+      if (lastWidth !== 0 && Math.abs(w - lastWidth) < 12) return;
+      lastWidth = w;
+      // 窄屏（笔记本/小窗口）允许缩小到 0.55 保证完整显示，宽屏放大上限 1.8
+      const f = Math.min(Math.max(w / BOARD_BASE_WIDTH, 0.55), 1.8);
+      const next = Number(f.toFixed(3));
+      setZoom((prev) => (Math.abs(prev - next) < 1e-6 ? prev : next));
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [chart]);
+
+
   // 宫格等高：以最高宫格内容高度为准，统一所有行高。
   // 监听容器宽度变化（窗口缩放 / DPI 变化 / 侧边栏折叠）与字体加载完成，
   // 文字换行数变化时重算行高，避免行高与内容不匹配导致宫格变形。
@@ -77,21 +120,27 @@ export default function ChartBoard({
       grid.style.gridTemplateRows = '';
       const cells = grid.querySelectorAll('[data-palace-cell]');
       let maxHeight = 0;
-      let cellWidth = 0;
       cells.forEach(cell => {
         const el = cell as HTMLElement;
         // 临时移除 height 约束测量内容自然高度
         el.style.height = 'auto';
         const h = el.offsetHeight;
-        const w = el.offsetWidth;
         el.style.height = '';
         if (h > maxHeight) maxHeight = h;
-        if (w > cellWidth) cellWidth = w;
       });
       if (maxHeight > 0) {
-        // PC/网页端趋向正方形（高度随宽度），Android 保持原内容高度
-        const rowHeight = IS_NATIVE_PHONE ? maxHeight : Math.max(maxHeight, cellWidth);
-        grid.style.gridTemplateRows = `repeat(4, ${rowHeight}px)`;
+        if (IS_NATIVE_PHONE) {
+          // Android 保持原内容高度
+          grid.style.gridTemplateRows = `repeat(4, ${maxHeight}px)`;
+        } else {
+          // 归一化到布局坐标系（÷zoom）：gridTemplateRows 是 zoom 前的坐标，
+          // 若用缩放后的 offsetWidth/offsetHeight 直接设置行高，宫格视觉高 = 140×zoom²，
+          // 缩放时不成正方形，且行高与 zoom 互相反馈导致宫格发抖。
+          const zoomNow = grid.offsetWidth / BOARD_BASE_WIDTH || 1;
+          const cellWidthLayout = BOARD_BASE_WIDTH / 4;
+          const rowHeight = Math.max(maxHeight / zoomNow, cellWidthLayout);
+          grid.style.gridTemplateRows = `repeat(4, ${rowHeight}px)`;
+        }
       }
     };
 
@@ -196,7 +245,18 @@ export default function ChartBoard({
   const sanFangSet = sanFangSorted ? new Set(sanFangSorted) : null;
 
   return (
-    <div className="w-full select-none chart-board">
+    <div
+      ref={wrapRef}
+      className={clsx(
+        'w-full select-none chart-board',
+        IS_NATIVE_PHONE ? '' : 'flex justify-center overflow-x-auto',
+      )}
+    >
+      <div
+        ref={contentRef}
+        className="w-full"
+        style={IS_NATIVE_PHONE ? undefined : { width: BOARD_BASE_WIDTH, zoom }}
+      >
       <div
         ref={gridRef}
         className="grid rounded-xl overflow-hidden relative w-full"
@@ -402,6 +462,7 @@ export default function ChartBoard({
             </motion.div>
           );
         })()}
+      </div>
       </div>
     </div>
   );

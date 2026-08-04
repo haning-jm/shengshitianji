@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/schema.json",
   "productName": "盛世天机",
-  "version": "1.7.6",
+  "version": "1.9.0",
   "identifier": "com.ziwei.desktop",
   "build": {
     "frontendDist": "../dist",

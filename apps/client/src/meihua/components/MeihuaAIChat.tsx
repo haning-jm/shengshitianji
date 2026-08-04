@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
+import { forwardRef, useCallback } from 'react';
 import { useHexagramStore } from '@/shared/store/hexagramStore';
+import type { LunarInfo } from '@/shared/hexagram/types';
 import type { MeiHuaInterpretation, MeiHuaResult, MeiHuaMethodId } from '@/meihua/core';
-import { AIChat, type InterpretPayload } from '@/shared/components/AIChat';
+import { AIChat, type AIChatHandle, type InterpretPayload } from '@/shared/components/AIChat';
 
 interface MeihuaAIChatProps {
   onQuotaChanged?: () => void;
@@ -55,7 +56,7 @@ const METHOD_INTROS: Record<MeiHuaMethodId, { name: string; intro: string }> = {
   },
 };
 
-function formatMeihuaInterpretation(result: MeiHuaResult, interp: MeiHuaInterpretation, question?: string): string {
+function formatMeihuaInterpretation(result: MeiHuaResult, interp: MeiHuaInterpretation, question?: string, lunarInfo?: LunarInfo | null): string {
   const lines: string[] = [];
   const { hexagramNames, tiGua, yongGua, movingLine, yueLing, wangShuaiInfo } = result;
 
@@ -69,6 +70,10 @@ function formatMeihuaInterpretation(result: MeiHuaResult, interp: MeiHuaInterpre
   lines.push(`**本卦** ${hexagramNames.benGua} · **互卦** ${hexagramNames.huGua} · **变卦** ${hexagramNames.bianGua}`);
   lines.push(`**体卦** ${tiGua.name}（${tiGua.wuxing}） · **用卦** ${yongGua.name}（${yongGua.wuxing}） · **动爻** 第${movingLine}爻`);
   lines.push(`**月令** ${yueLing}（${wangShuaiInfo.season}）`);
+  // 日辰：三要十应之"日应"，当日地支五行旺衰，供 AI 参断
+  if (lunarInfo) {
+    lines.push(`**日辰** ${lunarInfo.day}（${lunarInfo.dayBranch}日）`);
+  }
   lines.push('');
 
   lines.push('## 体用生克');
@@ -111,7 +116,10 @@ function formatMeihuaInterpretation(result: MeiHuaResult, interp: MeiHuaInterpre
   return lines.join('\n');
 }
 
-export function MeihuaAIChat({ onQuotaChanged }: MeihuaAIChatProps) {
+export const MeihuaAIChat = forwardRef<AIChatHandle, MeihuaAIChatProps>(function MeihuaAIChat(
+  { onQuotaChanged },
+  ref,
+) {
   const mainDiagram = useHexagramStore((s) => s.mainDiagram);
   const meiHuaResult = useHexagramStore((s) => s.meiHuaResult);
   const meiHuaInterpretation = useHexagramStore((s) => s.meiHuaInterpretation);
@@ -124,7 +132,7 @@ export function MeihuaAIChat({ onQuotaChanged }: MeihuaAIChatProps) {
       const interp = state.meiHuaInterpretation;
       if (!result || !interp) return null;
       return {
-        payload: { text: formatMeihuaInterpretation(result, interp, question) },
+        payload: { text: formatMeihuaInterpretation(result, interp, question, state.lunarInfo) },
         question,
       };
     },
@@ -191,6 +199,7 @@ export function MeihuaAIChat({ onQuotaChanged }: MeihuaAIChatProps) {
 
   return (
     <AIChat
+      ref={ref}
       dataReady={!!mainDiagram}
       emptyTitle="梅花待起卦"
       emptyDescription="起卦后将依据本卦、互卦、变卦与体用生克解析吉凶。"
@@ -200,6 +209,7 @@ export function MeihuaAIChat({ onQuotaChanged }: MeihuaAIChatProps) {
       disabled={!meiHuaResult || !meiHuaInterpretation}
       refreshKey={meiHuaResult}
       placeholder={placeholder}
+      hideQuestionInput
     />
   );
-}
+});
