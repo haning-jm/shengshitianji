@@ -2,6 +2,11 @@
 
 集紫微斗数、八字命理、六爻占卜、梅花易数、八字合婚、嫁娶择日于一体的传统文化命理工具。
 
+## 在线体验
+
+- 网页版：[shengshitianji.top](https://shengshitianji.top/)
+- PC 端 / Android 端下载：[shengshitianji.top/#/download](https://shengshitianji.top/#/download)
+
 ## 仓库结构
 
 ```
