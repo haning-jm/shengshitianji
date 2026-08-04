@@ -33,6 +33,20 @@
 | 八字合婚 | 传统合婚三关判级（年命/夫妻宫/配偶星）、AI 润色解读 |
 | 嫁娶择日 | 传统嫁娶择日规则、行嫁月份速查 |
 
+## 界面预览
+
+| 紫微斗数 | 子平八字 |
+| --- | --- |
+| <img src="docs/screenshots/ziwei.png" alt="紫微斗数" width="100%"/> | <img src="docs/screenshots/bazi.png" alt="子平八字" width="100%"/> |
+
+| 梅花易数 | 六爻纳甲 |
+| --- | --- |
+| <img src="docs/screenshots/meihua.png" alt="梅花易数" width="100%"/> | <img src="docs/screenshots/liuyao.png" alt="六爻纳甲" width="100%"/> |
+
+| 八字合婚 | 嫁娶择日 |
+| --- | --- |
+| <img src="docs/screenshots/hehun.png" alt="八字合婚" width="100%"/> | <img src="docs/screenshots/zeri.png" alt="嫁娶择日" width="100%"/> |
+
 ## 仓库结构
 
 ```
