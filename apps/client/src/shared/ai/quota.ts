@@ -30,4 +30,3 @@ export async function canUseAI(): Promise<boolean> {
 // 注意：consumeAI / addPaidTimes 已移除。
 // - 后端 /quota/consume 接口已标记 deprecated（仅查询不扣减），不再调用。
 // - 实际扣减由 /interpret 接口在流式响应前原子完成，前端无需手动 consume。
-// - 充值请使用 redeemCode()（@/shared/api/redeem）。

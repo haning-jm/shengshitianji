@@ -113,7 +113,7 @@ export function DownloadPage() {
         <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-purple-500/4 blur-[100px]" />
       </div>
 
-      <div className="relative flex-1 flex flex-col items-center justify-start pt-6 sm:pt-8 px-4 sm:px-8 pb-4 gap-5 sm:gap-6">
+      <div className="relative flex-1 min-h-0 flex flex-col items-center justify-start pt-3 sm:pt-4 px-4 sm:px-8 pb-3 gap-3 sm:gap-4 overflow-y-auto no-scrollbar">
         <div className="text-center">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-zw-text-primary tracking-tight">
             <span className="text-zw-gold">盛世天机</span>
@@ -213,7 +213,7 @@ export function DownloadPage() {
                   const idx = QR_PLATFORMS.indexOf(activeQr);
                   setActiveQr(QR_PLATFORMS[(idx + 1) % QR_PLATFORMS.length]);
                 }}
-                className="w-48 h-48 bg-white rounded-2xl p-2 shadow-md cursor-pointer hover:shadow-lg transition-shadow"
+                className="w-40 h-40 bg-white rounded-2xl p-2 shadow-md cursor-pointer hover:shadow-lg transition-shadow"
                 title="点击切换平台二维码"
               >
                 {!qrFailed ? (

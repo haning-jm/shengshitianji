@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getQuota, type Quota } from '@/shared/ai/quota';
+import type { ApiError } from '@/shared/api/client';
 import { PayModal } from './PayModal';
 
 interface AIQuotaBarProps {
@@ -9,14 +10,24 @@ interface AIQuotaBarProps {
 export function AIQuotaBar({ refreshKey }: AIQuotaBarProps = {}) {
   const [quota, setQuota] = useState<Quota | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unauthorized, setUnauthorized] = useState(false);
   const [showPay, setShowPay] = useState(false);
 
   // 提取 loadQuota 为 useCallback，便于失败后重试与 PayModal 付款成功后复用
   const loadQuota = useCallback(() => {
     setLoading(true);
+    setUnauthorized(false);
     getQuota()
       .then(q => { setQuota(q); setLoading(false); })
-      .catch(err => { console.error('获取配额失败:', err); setLoading(false); });
+      .catch(err => {
+        console.error('获取配额失败:', err);
+        // 未登录（无 token）时后端返回 401：网页端不再自动游客登录，
+        // 这里提示注册登录，而不是让用户反复点"重试"
+        if (err instanceof Error && (err as ApiError).status === 401) {
+          setUnauthorized(true);
+        }
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -30,6 +41,8 @@ export function AIQuotaBar({ refreshKey }: AIQuotaBarProps = {}) {
       <div className="flex items-center justify-between bg-zw-bg-secondary rounded-lg px-4 py-3 border border-zw-border">
         {loading ? (
           <div className="text-sm text-zw-text-secondary">AI 解读剩余 <span className="text-zw-text-tertiary">加载中...</span></div>
+        ) : unauthorized ? (
+          <div className="text-sm text-zw-text-secondary">登录后可使用 AI 解读 <span className="text-zw-danger">（未登录）</span></div>
         ) : quota ? (
           <div className="text-sm text-zw-text-secondary">
             AI 解读剩余 <span className="text-zw-accent font-semibold">{remaining}</span> 次

@@ -7,7 +7,6 @@ import pkg from './package.json' with { type: 'json' }
 const API_PREFIXES = [
   '/auth',
   '/quota',
-  '/redeem',
   '/interpret',
   '/config',
   '/admin',

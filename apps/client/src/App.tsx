@@ -28,9 +28,11 @@ function App() {
     return () => document.removeEventListener('contextmenu', handleContextMenu);
   }, []);
 
-  // 启动时清空旧认证状态，然后执行游客登录
-  // （避免删除用户后旧 token/username 残留导致 isRegistered() 误判）
+  // 仅原生端（Android）启动时执行游客登录：领取免费次数并上报在线。
+  // 网页端不再为游客创建用户/分配 id（排盘全本地，AI 功能需注册登录），
+  // 因此 Web 直接跳过，也不再清除本地认证状态。
   useEffect(() => {
+    if (!isNative) return;
     localStorage.removeItem('zw_access_token');
     localStorage.removeItem('zw_user_id');
     localStorage.removeItem('zw_username');
@@ -43,6 +45,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!isNative) return;
     setOnUnauthorized(() => {
       loginGuest().catch((error) => {
         console.error('Re-login failed:', error);

@@ -22,7 +22,7 @@ export function getOnUnauthorized(): (() => void) | null {
   return onUnauthorized;
 }
 
-// 默认超时 15s：覆盖 /auth/guest、/quota、/redeem、/version、/payment 等非流式接口。
+// 默认超时 15s：覆盖 /auth/guest、/quota、/version、/payment 等非流式接口。
 // 网络慢但不断开时，fetch 会一直 pending，UI 卡死；超时后用户能收到明确错误并可重试。
 const DEFAULT_TIMEOUT_MS = 15_000;
 
