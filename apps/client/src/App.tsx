@@ -5,7 +5,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { AppShell } from '@/shared/components/layout/AppShell';
 import { loginGuest } from '@/shared/api/auth';
 import { setOnUnauthorized } from '@/shared/api/client';
-import { startOnlineHeartbeat } from '@/shared/api/online';
+import { startOnlineHeartbeat, startGuestHeartbeat } from '@/shared/api/online';
 import { logger } from '@/shared/utils/logger';
 import { getAppVersion, type AppVersionInfo } from '@/shared/api/update';
 import { AppUpdate, type DownloadProgress } from '@/shared/native/appUpdate';
@@ -28,20 +28,23 @@ function App() {
     return () => document.removeEventListener('contextmenu', handleContextMenu);
   }, []);
 
-  // 仅原生端（Android）启动时执行游客登录：领取免费次数并上报在线。
-  // 网页端不再为游客创建用户/分配 id（排盘全本地，AI 功能需注册登录），
-  // 因此 Web 直接跳过，也不再清除本地认证状态。
+  // 启动时心跳上报：
+  // - 原生端（Android/PC）：游客登录领取免费次数并上报在线（有 token，按用户记录）
+  // - 网页端：不创建游客用户（不分配 id），仅匿名访客心跳记录访问/在线
   useEffect(() => {
-    if (!isNative) return;
-    localStorage.removeItem('zw_access_token');
-    localStorage.removeItem('zw_user_id');
-    localStorage.removeItem('zw_username');
-    loginGuest()
-      .then(() => startOnlineHeartbeat())
-      .catch((error) => {
-        console.error('Guest login failed:', error);
-        setLoginError(error instanceof Error ? error.message : '未知错误');
-      });
+    if (isNative) {
+      localStorage.removeItem('zw_access_token');
+      localStorage.removeItem('zw_user_id');
+      localStorage.removeItem('zw_username');
+      loginGuest()
+        .then(() => startOnlineHeartbeat())
+        .catch((error) => {
+          console.error('Guest login failed:', error);
+          setLoginError(error instanceof Error ? error.message : '未知错误');
+        });
+    } else {
+      startGuestHeartbeat();
+    }
   }, []);
 
   useEffect(() => {

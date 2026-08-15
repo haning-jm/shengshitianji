@@ -95,6 +95,8 @@ function KeepAliveOutlet({ isMobile }: { isMobile: boolean }) {
             key={id}
             style={{ display: isActive ? 'block' : 'none', height: isActive && !isMobile ? '100%' : undefined, minHeight: isActive && isMobile ? '100%' : undefined }}
             aria-hidden={!isActive}
+            // inert 阻止非激活面板内的元素保持焦点，避免 Chrome 的 aria-hidden 焦点冲突警告
+            inert={!isActive}
           >
             <Suspense fallback={<LazyFallback />}>
               <Component />

@@ -8,6 +8,7 @@ export const ENDPOINTS = {
   paymentQrcode: '/payment/qrcode',
   quota: '/quota',
   onlineHeartbeat: '/online-users/heartbeat',
+  guestHeartbeat: '/online-users/guest-heartbeat',
   version: '/version',
   interpret: '/interpret',
 } as const;

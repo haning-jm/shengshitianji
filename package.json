@@ -1,7 +1,7 @@
 {
   "name": "ziwei",
   "private": true,
-  "version": "1.9.0",
+  "version": "1.9.4",
   "description": "盛世天机 - 集紫微斗数、八字命理、六爻占卜、梅花易数、八字合婚、嫁娶择日于一体的传统文化命理工具",
   "workspaces": [
     "apps/*"

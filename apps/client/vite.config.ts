@@ -15,6 +15,7 @@ const API_PREFIXES = [
   '/health',
   '/static',
   '/downloads',
+  '/online-users',
 ]
 
 export default defineConfig({
